@@ -1,89 +1,62 @@
 # GX6 Remote — Android controller
 
-Free, unlimited, open-source remote desktop.
+Completely free, unlimited, open-source remote desktop.
 Copyright (c) 2026 GeniusX6 (Adhip Pandey). MIT licence.
 
-## Honest status: skeleton, no APK built
+## Status: native app built ✅ (debug APK, sideload)
 
-This was written on a machine with **no Android SDK**, so **no APK has been
-built or tested** from it. It is a Kotlin WebView shell around the web
-controller — the same controller used in a browser — so pairing, E2E
-crypto, video decode and input mapping live in one codebase, not two.
+Polished native Kotlin app — no WebView. Dark GX theme, GX logo icon +
+splash, built and signed (debug key) as
+`app/build/outputs/apk/debug/app-debug.apk` (~1.1MB, min Android 8.0).
 
-What is here:
+**Features**
 
-- `app/src/main/java/com/geniusx6/gx6remote/MainActivity.kt` — WebView
-  shell: JavaScript + DOM storage, file chooser (send files to host),
-  keep-screen-on, back-button handling, `window.GX6Native` JS bridge.
-- `app/src/main/AndroidManifest.xml` — minimal permissions (internet only,
-  effectively). No camera/mic/storage/accessibility.
-- `app/src/main/assets/controller.html` — **placeholder page**, not the
-  real controller. Replace it with the built web controller before a
-  release build.
-- Gradle files (`settings.gradle.kts`, root + `app/build.gradle.kts`,
-  `gradle.properties`) — AGP 8.5.2, Kotlin 2.0.20, compile/target SDK 34,
-  min SDK 26 (Android 8.0+). No library dependencies on purpose.
+- Connect screen: relay + device ID + 6-digit pairing code, recent devices
+- Full-screen session canvas, pinch zoom, cursor marker
+- Touch modes: **Direct** (tap/drag/long-press right-click),
+  **Trackpad** (relative cursor), **Scroll** (swipe + two-finger scroll)
+- Keyboard panel: type-to-send, sticky Ctrl/Alt/Win/Shift, Esc/Tab/arrows/
+  Home/End/PgUp/PgDn/F-keys, phone keyboard
+- Mouse panel: left/middle/right, scroll, reset zoom
+- Clipboard send, file send (SHA-256 verified by host), privacy blank,
+  kill switch, disconnect
+- Quality: display fps cap (30/15/8), image smoothing
+- Live stats: fps · kbps · frame age
+- E2E crypto native Kotlin: X25519 + HKDF + ChaCha20-Poly1305,
+  byte-identical to the Python host (parity tests in `app/src/test/`)
+- Deep link: `gx6remote://connect?device=GX6-XXXX-XXXX&relay=ws://host:8765`
+
+**Install (sideload)**
+
+1. Copy `app-debug.apk` to the phone.
+2. Tap it → allow "install unknown apps" for your file manager/browser.
+3. Open **GX6 Remote**, enter relay (e.g. `ws://192.168.1.10:8765` on
+   your WiFi, or your Tailscale relay), device ID and pairing code from
+   the PC host, tap **Connect**, approve on the PC.
+
+Debug-signed: fine for sideloading/testing, not Play Store. Release
+signing + store listing are future work. Android **host** mode
+(MediaProjection) is roadmap, not in this app.
 
 ## Build
 
-### Android Studio (easiest)
-
-1. Install Android Studio (Ladybug or newer) with SDK 34.
-2. **File → Open** this `android/` folder and let Gradle sync.
-3. Copy the built web controller over
-   `app/src/main/assets/controller.html` (optional for a first test — the
-   placeholder page explains itself on screen).
-4. Plug in a phone with USB debugging, or start an emulator, and press
-   **Run**. For a shareable APK: **Build → Build App Bundle(s) / APK(s) →
-   Build APK(s)**.
-
-### Command line
-
-You need JDK 17 and the Android SDK, plus a Gradle wrapper. The wrapper
-jar is not vendored in this skeleton, so generate it once with any local
-Gradle install (`gradle wrapper`), or just use Android Studio, which
-creates it on sync. Then:
+No Android Studio needed:
 
 ```sh
-cd android
-./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease      # unsigned release APK; sign before sharing
+export JAVA_HOME=/path/to/jdk17
+export ANDROID_SDK_ROOT=/path/to/android-sdk   # platform 34 + build-tools 34
+export KOTLINC=/path/to/kotlinc/bin/kotlinc
+export KOTLIN_STDLIB=/path/to/kotlinc/lib/kotlin-stdlib.jar
+./build-apk.sh   # -> app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Point the app at a controller page without rebuilding (dev):
+Or open this folder in Android Studio (AGP 8.5.2, Kotlin 2.0.20,
+compile/target SDK 34, min SDK 26, zero library dependencies) and Run.
+
+Crypto parity tests (JVM):
 
 ```sh
-adb shell am start -n com.geniusx6.gx6remote/.MainActivity \
-  --es controller_url "https://your-relay.example/controller.html"
+kotlinc app/src/main/java/com/geniusx6/gx6remote/crypto/GxCrypto.kt \
+  app/src/test/java/com/geniusx6/gx6remote/CryptoTest.kt \
+  -include-runtime -d /tmp/test.jar && java -jar /tmp/test.jar
 ```
-
-## Touch and keyboard mapping (web controller contract)
-
-The mapping itself lives in the web controller; the native shell just
-delivers the events. The agreed contract:
-
-| Gesture / input | Sent to host |
-| --- | --- |
-| Tap | Left click at that point |
-| Long-press | Right click |
-| One-finger drag | Mouse move with left button held (drag) |
-| Two-finger drag | Scroll wheel |
-| Pinch | Zoom the local view only (nothing sent) |
-| Soft keyboard | `{"type":"text",...}` / `{"type":"key","vk":...}` |
-| Hardware keyboard | Key events forwarded as Windows VK codes |
-
-Coordinates are normalised `0..1` across the host screen, same as every
-other controller. Clipboard sync is a TODO in `MainActivity` and must ship
-behind a visible user toggle — no silent clipboard access.
-
-## Roadmap (not in this skeleton)
-
-- **Android host mode** — sharing the phone's screen via `MediaProjection`
-  with a foreground service, plus an `AccessibilityService` for input
-  injection. That needs its own consent flow, Play-policy review
-  (accessibility use is heavily scrutinised), and per-OEM testing. It is
-  deliberately **not** stubbed here so nobody mistakes it for working.
-- Deep-link parsing (`gx6remote://connect?...` is declared in the
-  manifest, not yet handled).
-- Release hardening: `usesCleartextTraffic=false` (wss only), signed
-  release builds, app icon.

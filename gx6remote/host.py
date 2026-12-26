@@ -21,7 +21,8 @@ import time
 from . import protocol as proto
 from . import ws as wsmod
 from .audit import AuditLog
-from .capture import DemoDesktop, FfmpegCapture, blank_jpeg, pipewire_args, x11grab_args
+from .capture import (DemoDesktop, FfmpegCapture, SpectacleCapture,
+                      blank_jpeg, pipewire_args, x11grab_args)
 from .crypto import derive_session, fingerprint, generate_keypair, x25519
 from .input_linux import Clipboard, choose_sink
 from .relay import ANTI_SCAM
@@ -213,12 +214,18 @@ class HostAgent:
             return self.desktop.render_jpeg()
         if self._capture is None:
             import shutil
-            if os.environ.get("WAYLAND_DISPLAY") and shutil.which("gst-launch-1.0"):
-                args = pipewire_args(fps=self.fps)
+            if os.environ.get("WAYLAND_DISPLAY") and shutil.which("spectacle"):
+                # KDE Wayland bridge (~2-3 fps) until portal capture (v2).
+                # pipewire_args needs a portal-granted node; x11grab on
+                # Xwayland is black. Spectacle grabs the real desktop.
+                self._capture = SpectacleCapture(self.width, self.height).start()
+                self.log("Capture: spectacle bridge (Wayland/KDE, ~2-3 fps)")
+            elif os.environ.get("WAYLAND_DISPLAY") and shutil.which("gst-launch-1.0"):
+                self._capture = FfmpegCapture(pipewire_args(fps=self.fps)).start()
             else:
                 args = x11grab_args(self.display, self.width, self.height,
                                     fps=self.fps)
-            self._capture = FfmpegCapture(args).start()
+                self._capture = FfmpegCapture(args).start()
         return self._capture.next_frame(timeout=5)
 
     def _frame_loop(self):

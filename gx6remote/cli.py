@@ -46,6 +46,8 @@ def main(argv=None) -> int:
     p.add_argument("--audit", default=os.path.join(DEFAULT_HOME, "host-audit.jsonl"))
     p.add_argument("--inbox", default=os.path.join(DEFAULT_HOME, "inbox"))
     p.add_argument("--paused-file", default=os.path.join(DEFAULT_HOME, "PAUSED"))
+    p.add_argument("--code-ttl", type=int, default=600,
+                   help="pairing code lifetime seconds (default 600)")
 
     p = sub.add_parser("pair", help="print a fresh device ID + pairing code")
     p.add_argument("--device", default=None)
@@ -99,7 +101,7 @@ def main(argv=None) -> int:
             width=args.width if not args.demo else 960,
             height=args.height if not args.demo else 540,
             audit_path=args.audit, inbox=args.inbox,
-            paused_file=args.paused_file)
+            paused_file=args.paused_file, code_ttl=args.code_ttl)
         agent.connect()
         print("Waiting for a controller... Ctrl-C to stop. "
               f"Kill switch: create {args.paused_file}")

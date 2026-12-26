@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GX6" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/gx_bg</item>
+        <item name="android:statusBarColor">@color/gx_bg</item>
+        <item name="android:navigationBarColor">@color/gx_bg</item>
+        <item name="android:colorAccent">@color/gx_accent</item>
+    </style>
+    <style name="Theme.GX6.Splash" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:statusBarColor">@color/gx_bg</item>
+        <item name="android:navigationBarColor">@color/gx_bg</item>
+    </style>
+</resources>

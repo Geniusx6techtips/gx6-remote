@@ -1,29 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  GX6 Remote — Android controller (v1 skeleton)
-  Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
-
-  Permissions are deliberately minimal: a controller only needs the
-  network. No camera, no microphone, no storage, no accessibility.
-  (Android host mode via MediaProjection is roadmap only and would
-  need its own consent flow + foreground-service declaration.)
--->
+<!-- GX6 Remote — Android controller. Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Keep CPU awake only while a session screen is open (FLAG_KEEP_SCREEN_ON
-         handles the display; this covers long file transfers). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-
+    <uses-permission android:name="android.permission.VIBRATE" />
     <application
         android:label="GX6 Remote"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"
         android:usesCleartextTraffic="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
-        <!-- usesCleartextTraffic=true is for ws:// LAN-relay development.
-             A release build should set it false and require wss://. -->
-
+        android:theme="@style/Theme.GX6.Splash">
+        <!-- Cleartext allowed for ws:// LAN/Tailscale relays; E2E content is
+             encrypted regardless. Use wss:// for internet relays. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -33,8 +23,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Deep link: gx6remote://connect?device=ID&relay=host
-                 TODO: parse in MainActivity and pass to the controller. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

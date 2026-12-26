@@ -269,3 +269,44 @@ class FfmpegCapture:
             except subprocess.TimeoutExpired:
                 self.proc.kill()
             self.proc = None
+
+
+class SpectacleCapture:
+    """Wayland/KDE bridge capture via spectacle (KWin screenshot).
+
+    v1 has no xdg-desktop-portal ScreenCast flow yet, and x11grab on
+    Xwayland returns a black root window. On KDE Wayland, spectacle
+    grabs the real desktop without a consent prompt (~0.4s/frame
+    measured on Bazite, 27 Dec 2026), so this polls it and converts
+    PNG -> scaled JPEG with ffmpeg. Honest limit: ~2-3 fps, a bridge
+    until portal/PipeWire capture lands in v2.
+    Credit: GeniusX6 (Adhip Pandey). MIT licence.
+    """
+
+    def __init__(self, width=1280, height=720, quality=6):
+        self.width, self.height, self.quality = width, height, quality
+        self._png = f"/tmp/gx6-remote-frame-{os.getpid()}.png"
+
+    def start(self):
+        return self
+
+    def next_frame(self, timeout=10.0) -> bytes | None:
+        proc = subprocess.run(
+            ["spectacle", "-b", "-n", "-o", self._png],
+            capture_output=True, timeout=max(5, timeout))
+        if proc.returncode != 0 or not os.path.exists(self._png):
+            return None
+        conv = subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-i", self._png,
+             "-vf", f"scale={self.width}:{self.height}",
+             "-q:v", str(self.quality), "-f", "image2", "-vcodec", "mjpeg", "-"],
+            capture_output=True, timeout=max(5, timeout))
+        if conv.returncode != 0 or not conv.stdout.startswith(b"\xff\xd8"):
+            return None
+        return conv.stdout
+
+    def stop(self):
+        try:
+            os.unlink(self._png)
+        except OSError:
+            pass

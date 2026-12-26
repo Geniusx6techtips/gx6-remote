@@ -81,7 +81,7 @@ anything else is skeleton or roadmap, not a promise.
 | Anti-scam banner, kill switch, cooling-off | Core safety UX | **Verified** in tests/demo |
 | Audit log (tamper-evident hash chain) | Local, on the host + relay | **Verified** incl. tamper detection |
 | Windows host | Skeleton only | **Skeleton / roadmap — not usable yet** |
-| Android controller / host | Skeleton only | **Skeleton / roadmap — not usable yet** |
+| Android controller | Native Kotlin app, debug APK built (touch modes, keyboard, clipboard/files, stats) | **Working controller — sideload APK; host mode roadmap** |
 | Wayland host (PipeWire + xdg-desktop-portal) | Planned | **Roadmap — no portal capture yet** |
 | Hardware video (H.264/AV1), HDR, 4:4:4, 120 Hz | Planned | **Roadmap — not in v1** |
 | Clipboard (controller→host) + file transfer (SHA-256) | v1 | **Verified** in demo; audio roadmap |
@@ -239,7 +239,7 @@ based on what integration testing and early users actually hit.
 - Anti-scam basics: persistent host banner, one-key kill, cooling-off
   for new controllers, no unauthenticated ID+password flow.
 - Local tamper-evident audit log (hash chain).
-- Windows and Android present only as skeletons.
+- Windows host is a skeleton; Android controller is a native app (debug APK, sideload).
 
 ### v2 — Real video and real desktops
 

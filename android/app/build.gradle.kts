@@ -13,14 +13,13 @@ android {
         applicationId = "com.geniusx6.gx6remote"
         minSdk = 26          // Android 8.0+ (WebView + TLS 1.2 baseline)
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     buildTypes {
         release {
-            // Skeleton: no shrinking/obfuscation until the app is real
-            // and tested. Turn minify on for store releases later.
+            // Debug/sideload builds unminified; enable for store releases.
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

@@ -12,6 +12,7 @@ import base64
 import hashlib
 import os
 import socket
+import ssl
 import struct
 import threading
 
@@ -226,12 +227,19 @@ def server_handshake(sock: socket.socket, headers: dict) -> WSConnection:
 
 
 def client_connect(host: str, port: int, path: str,
-                   timeout: float = 10.0) -> WSConnection:
+                   timeout: float = 10.0, secure: bool = False) -> WSConnection:
+    """Connect a WebSocket client. secure=True wraps TLS (wss://) with
+    certificate + hostname verification, so a host/controller can reach a
+    relay behind Cloudflare Tunnel / Caddy / nginx / a VPS reverse proxy.
+    Session content is E2E-encrypted either way; TLS protects metadata."""
     sock = socket.create_connection((host, port), timeout=timeout)
+    if secure:
+        ctx = ssl.create_default_context()
+        sock = ctx.wrap_socket(sock, server_hostname=host)
     key = base64.b64encode(os.urandom(16)).decode()
     request = (
         f"GET {path} HTTP/1.1\r\n"
-        f"Host: {host}:{port}\r\n"
+        f"Host: {host}" + (f":{port}" if port not in (80, 443) else "") + "\r\n"
         "Upgrade: websocket\r\n"
         "Connection: Upgrade\r\n"
         f"Sec-WebSocket-Key: {key}\r\n"
@@ -257,16 +265,23 @@ def client_connect(host: str, port: int, path: str,
 
 
 def parse_ws_url(url: str):
-    """ws://host:port/path -> (host, port, path). wss is not supported by the
-    stdlib core; terminate TLS in front of the relay (see README)."""
-    if url.startswith("wss://"):
-        raise ValueError("wss:// needs a TLS-terminating proxy in front of the relay")
-    if not url.startswith("ws://"):
+    """ws://host:port/path or wss://host/path -> (host, port, path).
+
+    wss:// defaults to 443 and means TLS (see client_connect secure=True
+    and is_secure_url). The relay itself speaks plain ws on localhost/LAN;
+    TLS is terminated by Cloudflare Tunnel / Caddy / nginx in front of it.
+    """
+    secure = url.startswith("wss://")
+    if not secure and not url.startswith("ws://"):
         raise ValueError(f"unsupported URL: {url}")
-    rest = url[5:]
+    rest = url[6:] if secure else url[5:]
     hostport, _, path = rest.partition("/")
     path = "/" + path if path else "/"
     if ":" in hostport:
         host, port = hostport.rsplit(":", 1)
         return host, int(port), path
-    return hostport, 80, path
+    return hostport, 443 if secure else 80, path
+
+
+def is_secure_url(url: str) -> bool:
+    return url.startswith("wss://")

@@ -73,7 +73,8 @@ class HostAgent:
     def connect(self):
         host, port, _ = wsmod.parse_ws_url(self.relay_url)
         path = f"/ws?role=host&device={self.device_id}"
-        self._conn = wsmod.client_connect(host, port, path)
+        self._conn = wsmod.client_connect(host, port, path,
+                                 secure=wsmod.is_secure_url(self.relay_url))
         self._conn.send_text(json.dumps({
             "type": "register",
             "pubkey": base64.b64encode(self.public_key).decode(),
@@ -94,6 +95,8 @@ class HostAgent:
                  f"Pairing code: {self.pairing_code} "
                  f"(expires in {self.code_ttl // 60} min)")
         self.log(f"Input backend: {self.sink_desc}")
+        self.log("Android deep link (code not included): "
+                 + proto.connect_deep_link(self.device_id, self.relay_url))
         return self
 
     def refresh_pairing_code(self, code=None):

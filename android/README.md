@@ -3,11 +3,11 @@
 Completely free, unlimited, open-source remote desktop.
 Copyright (c) 2026 GeniusX6 (Adhip Pandey). MIT licence.
 
-## Status: native app built ✅ (debug APK, sideload)
+## Status: native app v1.2 built ✅ (debug APK, sideload)
 
 Polished native Kotlin app — no WebView. Dark GX theme, GX logo icon +
 splash, built and signed (debug key) as
-`app/build/outputs/apk/debug/app-debug.apk` (~1.1MB, min Android 8.0).
+`app/build/outputs/apk/debug/app-debug.apk` v1.2 (~1.1MB, min Android 8.0).
 
 **Features**
 
@@ -15,8 +15,19 @@ splash, built and signed (debug key) as
 - Full-screen session canvas, pinch zoom, cursor marker
 - Touch modes: **Direct** (tap/drag/long-press right-click),
   **Trackpad** (relative cursor), **Scroll** (swipe + two-finger scroll)
-- Keyboard panel: type-to-send, sticky Ctrl/Alt/Win/Shift, Esc/Tab/arrows/
-  Home/End/PgUp/PgDn/F-keys, phone keyboard
+- **Compact collapsible keyboard**: video resizes *above* the panel and
+  soft keyboard (never covered), one-row scrollable special keys +
+  sticky Ctrl/Alt/Win/Shift, compact type field, ⌄ Hide toggle,
+  landscape-optimised, ⟳ Rotate button for a bigger PC display
+- **Device auto-detect**: model, resolution/dpi/aspect, refresh rate,
+  foldable hinge posture, orientation → auto layout, keyboard size,
+  touch targets, video scaling and fps cap. Shown on the connect
+  screen and in ⚙ Quality. Profiles unit-tested (S26 Ultra class,
+  small phone, tablet, foldable open/closed)
+- Pinch zoom around your fingers, two-finger pan when zoomed (scroll
+  at 1x), double-tap zoom, cursor-follow panning
+- **🌍 Outside-home help screen**: Cloudflare Tunnel (free pick),
+  Tailscale, free-VPS relay, port-forward warning — see ../deploy/
 - Mouse panel: left/middle/right, scroll, reset zoom
 - Clipboard send, file send (SHA-256 verified by host), privacy blank,
   kill switch, disconnect

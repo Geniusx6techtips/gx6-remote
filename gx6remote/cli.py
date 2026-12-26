@@ -51,6 +51,9 @@ def main(argv=None) -> int:
 
     p = sub.add_parser("pair", help="print a fresh device ID + pairing code")
     p.add_argument("--device", default=None)
+    p.add_argument("--relay", default=None,
+                   help="relay URL to embed in the gx6remote:// deep link "
+                        "(e.g. wss://remote.example.com)")
 
     p = sub.add_parser("status", help="relay status / audit verification")
     p.add_argument("--relay", default="http://127.0.0.1:8765")
@@ -64,6 +67,9 @@ def main(argv=None) -> int:
         print(f"Pairing code: {proto.generate_pairing_code()}")
         print("Start the host with these, then give them to the controller. "
               "Codes expire (10 min default) and are rate-limited.")
+        if args.relay:
+            print(f"Deep link (QR-able, code NOT included): "
+                  f"{proto.connect_deep_link(device, args.relay)}")
         return 0
 
     if args.command == "status":

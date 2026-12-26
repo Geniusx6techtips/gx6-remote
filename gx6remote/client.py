@@ -36,7 +36,8 @@ class ControllerClient:
     def connect(self, timeout=15.0):
         host, port, _ = wsmod.parse_ws_url(self.relay_url)
         path = f"/ws?role=controller&device={self.device_id}"
-        self._conn = wsmod.client_connect(host, port, path, timeout=timeout)
+        self._conn = wsmod.client_connect(host, port, path, timeout=timeout,
+                                 secure=wsmod.is_secure_url(self.relay_url))
         self._conn.send_text(json.dumps({
             "type": "request_session",
             "pairing_code": self.pairing_code,

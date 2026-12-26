@@ -11,6 +11,8 @@ import java.net.Socket
 import java.net.URI
 import java.security.SecureRandom
 import java.util.Base64
+import javax.net.ssl.SNIHostName
+import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 class WsClient(private val url: String) {
@@ -28,11 +30,17 @@ class WsClient(private val url: String) {
         val path = (uri.rawPath?.ifEmpty { "/" } ?: "/") +
             (uri.rawQuery?.let { "?$it" } ?: "")
         socket = if (secure) {
-            (SSLSocketFactory.getDefault() as SSLSocketFactory)
-                .createSocket().apply {
+            // wss:// via Cloudflare Tunnel / Caddy / VPS: SNI + hostname
+            // verification are required or the tunnel serves the wrong cert.
+            ((SSLSocketFactory.getDefault() as SSLSocketFactory)
+                .createSocket() as SSLSocket).apply {
+                    sslParameters = sslParameters.apply {
+                        serverNames = listOf(SNIHostName(uri.host))
+                        endpointIdentificationAlgorithm = "HTTPS"
+                    }
                     connect(InetSocketAddress(uri.host, port), timeoutMs)
                     soTimeout = timeoutMs
-                    (this as javax.net.ssl.SSLSocket).startHandshake()
+                    startHandshake()
                 }
         } else Socket().apply {
             connect(InetSocketAddress(uri.host, port), timeoutMs); soTimeout = timeoutMs
@@ -41,7 +49,8 @@ class WsClient(private val url: String) {
         input = DataInputStream(BufferedInputStream(socket.getInputStream(), 65536))
         output = socket.getOutputStream()
         val key = Base64.getEncoder().encodeToString(ByteArray(16).also { rng.nextBytes(it) })
-        val req = "GET $path HTTP/1.1\r\nHost: ${uri.host}:$port\r\n" +
+        val hostHeader = if (port == 80 || port == 443) uri.host else "${uri.host}:$port"
+        val req = "GET $path HTTP/1.1\r\nHost: $hostHeader\r\n" +
             "Upgrade: websocket\r\nConnection: Upgrade\r\n" +
             "Sec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n"
         output.write(req.toByteArray(Charsets.US_ASCII)); output.flush()

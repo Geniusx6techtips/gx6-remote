@@ -73,7 +73,7 @@ anything else is skeleton or roadmap, not a promise.
 |---|---|---|
 | End-to-end encryption (X25519 + ChaCha20-Poly1305) | Core of the protocol | **Verified** — RFC vectors, JS/Python parity |
 | Pairing (short code; QR roadmap), host approval prompt | Core of the protocol | **Verified** — expiry, rate-limit, approval |
-| Relay (self-hostable, forwards ciphertext only) | Core component | **Verified** loopback; needs TLS proxy for internet `wss://` |
+| Relay (self-hostable, forwards ciphertext only) | Core component | **Verified** loopback/LAN; `wss://` via Cloudflare Tunnel/Caddy/nginx — see [deploy/](deploy/README.md) |
 | Direct / LAN connection | Via relay on LAN | **Verified** loopback/LAN relay; P2P NAT traversal roadmap |
 | Linux host (X11) — capture + input | Primary v1 host | **Capture verified** (Xvfb x11grab); uinput/xdotool input code-complete, untested on real desktop |
 | Web controller (view + mouse/keyboard, phone + desktop browser) | Primary v1 controller | **Verified** protocol/crypto; browser UI not yet live-tested |
@@ -81,7 +81,7 @@ anything else is skeleton or roadmap, not a promise.
 | Anti-scam banner, kill switch, cooling-off | Core safety UX | **Verified** in tests/demo |
 | Audit log (tamper-evident hash chain) | Local, on the host + relay | **Verified** incl. tamper detection |
 | Windows host | Skeleton only | **Skeleton / roadmap — not usable yet** |
-| Android controller | Native Kotlin app, debug APK built (touch modes, keyboard, clipboard/files, stats) | **Working controller — sideload APK; host mode roadmap** |
+| Android controller | Native Kotlin app v1.2, debug APK (compact collapsible keyboard, device auto-layout, touch modes, clipboard/files, stats) | **Working controller — sideload APK; host mode roadmap** |
 | Wayland host (PipeWire + xdg-desktop-portal) | Planned | **Roadmap — no portal capture yet** |
 | Hardware video (H.264/AV1), HDR, 4:4:4, 120 Hz | Planned | **Roadmap — not in v1** |
 | Clipboard (controller→host) + file transfer (SHA-256) | v1 | **Verified** in demo; audio roadmap |
@@ -178,6 +178,27 @@ trivial abuse of the relay itself.
 Clone the repo and follow the build instructions for the component you
 want. Building from source is always supported and is the recommended
 route until signed releases exist.
+
+## Connect from outside home
+
+Phone outside, PC at home — four secure ways, cheapest first. Full
+step-by-step + config examples in [deploy/README.md](deploy/README.md).
+The session stays end-to-end encrypted in every option; any relay or
+tunnel only forwards ciphertext.
+
+1. **★ Cloudflare Tunnel (free, no port-forward, no account for quick
+   tunnel):** on the PC `cloudflared tunnel --url http://localhost:8876`,
+   then in the app use relay `wss://xxxx.trycloudflare.com` with the same
+   device ID + code. Permanent address with a free account + your domain.
+2. **Tailscale (free personal):** Tailscale on PC + phone, relay
+   `ws://100.x.x.x:8876`. Nothing public.
+3. **Self-host relay on a free VPS** behind Caddy/nginx TLS; host and
+   phone both use `wss://relay.yourdomain.com`, host connects out.
+4. **Port-forward — last resort, not recommended:** exposes the relay to
+   internet scans; never `--approve-all` that way. Prefer 1–3.
+
+The host prints a QR-able `gx6remote://connect?...` deep link (pairing
+code deliberately not included).
 
 ## How a session works (30-second version)
 

@@ -12,6 +12,22 @@ GX6 Remote is completely free and unlimited at every version: no tiers,
 no device/session limits, no account, no commercial-use detection.
 A changelog entry will never announce a paywall.
 
+## [1.2.0] — 2026-12-27
+
+### Fixed / Added
+- Android keyboard UX: compact collapsible panel, session video resizes
+  above keyboard (not covered), smaller scrollable special-keys rows,
+  hide/show toggle, landscape optimisation + rotate button, pinch-zoom
+  focal pan / two-finger pan / double-tap / cursor-follow.
+- Android device auto-detect (model, px/dpi/aspect, refresh Hz, foldable
+  hinge, orientation) driving layout, keyboard size, touch targets,
+  video scaling and fps cap; detected device shown in connect + quality.
+- Outside-home connection: in-app help + deploy/ guides and configs
+  (Cloudflare Tunnel free pick, Tailscale, free-VPS relay with
+  Caddy/nginx TLS, port-forward warning), QR/deep-link connect,
+  Python host/controller wss:// TLS client, Android wss SNI/hostname
+  verification. E2E unchanged; relay/tunnel forwards ciphertext only.
+
 ## [Unreleased]
 
 ### Added

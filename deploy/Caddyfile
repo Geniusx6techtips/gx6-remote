@@ -1,0 +1,7 @@
+# GX6 Remote relay behind Caddy (automatic HTTPS) on a VPS.
+# Created by GeniusX6 (Adhip Pandey)
+# Relay first: python3 -m gx6remote.cli relay --host 127.0.0.1 --port 8765
+relay.yourdomain.com {
+    reverse_proxy 127.0.0.1:8765
+}
+# Host + app then use: wss://relay.yourdomain.com

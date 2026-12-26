@@ -15,6 +15,7 @@ import os
 import secrets
 import string
 import time
+from urllib.parse import quote
 
 VERSION = 1
 MAX_CLIPBOARD = 1_000_000
@@ -229,3 +230,12 @@ class FileAssembler:
 
 def now_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime())
+
+
+def connect_deep_link(device_id: str, relay_url: str) -> str:
+    """gx6remote://connect deep link (Android app). Deliberately does NOT
+    include the pairing code: a link/QR can be forwarded or photographed,
+    so the 6-digit code is still typed by the human. Put this link in a QR
+    code with any QR generator to scan-to-fill relay + device."""
+    return ("gx6remote://connect?device=" + quote(device_id, safe="")
+            + "&relay=" + quote(relay_url, safe=""))

@@ -1,0 +1,15 @@
+# GX6 Remote — permanent Cloudflare Tunnel (free account + your domain)
+# Created by GeniusX6 (Adhip Pandey)
+# One-time:  cloudflared tunnel login
+#            cloudflared tunnel create gx6-remote
+#            cloudflared tunnel route dns gx6-remote remote.yourdomain.com
+# Run:       cloudflared tunnel --config cloudflared-config.yml run gx6-remote
+# App relay: wss://remote.yourdomain.com   (E2E inside; tunnel sees ciphertext)
+tunnel: gx6-remote
+credentials-file: /home/YOU/.cloudflared/<TUNNEL-ID>.json
+ingress:
+  - hostname: remote.yourdomain.com
+    service: http://localhost:8876
+    originRequest:
+      noTLSVerify: false
+  - service: http_status:404

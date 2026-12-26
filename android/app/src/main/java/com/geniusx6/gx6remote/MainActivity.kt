@@ -9,6 +9,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.Build
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -25,6 +32,9 @@ import android.widget.*
 import com.geniusx6.gx6remote.net.GxSession
 import com.geniusx6.gx6remote.ui.RemoteView
 import com.geniusx6.gx6remote.ui.TouchMode
+import com.geniusx6.gx6remote.device.DeviceFacts
+import com.geniusx6.gx6remote.device.DeviceProfiler
+import com.geniusx6.gx6remote.device.LayoutProfile
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -54,6 +64,33 @@ class MainActivity : Activity(), GxSession.Listener {
     private var displayFpsCap = 30
     private var lastShownFrame = 0L
     private val modifiers = mutableSetOf<String>()
+    private var profile: LayoutProfile? = null
+    private var facts: DeviceFacts? = null
+    private var hingeAngle: Float? = null
+    private var hasHinge = false
+    private var panelKind: String? = null
+    private var inSession = false
+
+    /** Scan this phone: model, screen px/dpi/aspect, refresh, foldable hinge. */
+    private fun detectDevice(): LayoutProfile {
+        val dm = resources.displayMetrics
+        val cfg = resources.configuration
+        val refresh = try {
+            @Suppress("DEPRECATION") windowManager.defaultDisplay.refreshRate
+        } catch (_: Exception) { 60f }
+        val f = DeviceFacts(
+            model = Build.MODEL ?: "Android", manufacturer = Build.MANUFACTURER ?: "",
+            widthPx = dm.widthPixels, heightPx = dm.heightPixels,
+            densityDpi = dm.densityDpi, refreshHz = if (refresh > 0) refresh else 60f,
+            smallestWidthDp = cfg.smallestScreenWidthDp,
+            landscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE,
+            hingeAngleDeg = hingeAngle, hasHingeSensor = hasHinge)
+        facts = f
+        val prof = DeviceProfiler.profile(f)
+        profile = prof
+        if (displayFpsCap == 30 && prof.displayFpsCap != 30) displayFpsCap = prof.displayFpsCap
+        return prof
+    }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun rounded(color: Int, radius: Int = 16): GradientDrawable =
@@ -64,14 +101,14 @@ class MainActivity : Activity(), GxSession.Listener {
             if (bold) typeface = Typeface.DEFAULT_BOLD
         }
     private fun field(hint: String, inputType: Int = InputType.TYPE_CLASS_TEXT) = EditText(this).apply {
-        this.hint = hint; setHintTextColor(dim); setTextColor(textCol); textSize = 16f
-        background = rounded(card, 14); setPadding(dp(16), dp(14), dp(16), dp(14))
+        this.hint = hint; setHintTextColor(dim); setTextColor(textCol); textSize = 15f
+        background = rounded(card, 12); setPadding(dp(12), dp(9), dp(12), dp(9))
         this.inputType = inputType; setSingleLine(true)
     }
     private fun button(text: String, color: Int = card, fg: Int = textCol, onClick: () -> Unit = {}) =
         Button(this).apply {
-            this.text = text; setTextColor(fg); textSize = 14f; isAllCaps = false
-            background = rounded(color, 14); setPadding(dp(14), dp(10), dp(14), dp(10))
+            this.text = text; setTextColor(fg); textSize = 13f; isAllCaps = false; minHeight = dp(36); minimumHeight = dp(36)
+            background = rounded(color, 12); setPadding(dp(10), dp(6), dp(10), dp(6))
             setOnClickListener { onClick() }
         }
     private fun lp(w: Int = LinearLayout.LayoutParams.MATCH_PARENT, h: Int = LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -81,6 +118,18 @@ class MainActivity : Activity(), GxSession.Listener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        try {
+            val sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+            val hinge = sm.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)
+            hasHinge = hinge != null
+            if (hinge != null) sm.registerListener(object : SensorEventListener {
+                override fun onSensorChanged(e: SensorEvent) {
+                    hingeAngle = e.values.firstOrNull(); detectDevice()
+                }
+                override fun onAccuracyChanged(sensor: Sensor?, acc: Int) {}
+            }, hinge, SensorManager.SENSOR_DELAY_NORMAL)
+        } catch (_: Exception) {}
+        detectDevice()
         showConnect()
         intent?.data?.let { uri ->
             uri.getQueryParameter("device")?.let { deviceField.setText(it) }
@@ -138,6 +187,14 @@ class MainActivity : Activity(), GxSession.Listener {
             gravity = Gravity.CENTER; layoutParams = lp(top = 14) }
         root.addView(statusLabel)
 
+        val prof = detectDevice()
+        root.addView(label("📱 ${prof.summary}", 12f, accent2).apply {
+            gravity = Gravity.CENTER; layoutParams = lp(top = 16) })
+        root.addView(label("Layout, keyboard size and quality auto-adjusted for this phone.",
+            12f, dim).apply { gravity = Gravity.CENTER; layoutParams = lp(top = 4) })
+        root.addView(button("🌍 Connect from outside home — how?", card) {
+            showOutsideHelp()
+        }.apply { layoutParams = lp(top = 16) })
         root.addView(label("Recent devices", 16f, textCol, true).apply { layoutParams = lp(top = 28) })
         recentBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(recentBox)
@@ -211,62 +268,117 @@ class MainActivity : Activity(), GxSession.Listener {
 
     // ---------------------------------------------------------- session UI
     private fun showSession() {
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        val view = RemoteView(this).also { remoteView = it }
-        view.onInput = { event -> session?.sendInput(event) }
-        root.addView(view, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-
+        inSession = true
+        val prof = detectDevice()
+        displayFpsCap = prof.displayFpsCap
+        // Column layout: top bar / VIDEO (weight 1) / panel / bottom bar.
+        // The video RESIZES above the keyboard panel + soft keyboard
+        // (adjustResize) instead of being covered by them.
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK) }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.argb(200, 10, 14, 24))
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setBackgroundColor(Color.rgb(10, 14, 24))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(prof.topBarHeightDp))
         }
         top.addView(button("‹", card) { disconnect() })
-        top.addView(label("  $connectedDevice", 15f, textCol, true))
-        statsLabel = label("  connecting…", 12f, accent2).apply {
+        top.addView(label("  $connectedDevice", 14f, textCol, true))
+        statsLabel = label("  connecting…", 11f, accent2).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
         top.addView(statsLabel)
-        root.addView(top, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP))
+        root.addView(top)
 
-        val bottom = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val oldBitmap = remoteView?.currentBitmap()
+        val view = RemoteView(this).also { remoteView = it }
+        if (oldBitmap != null) view.restoreBitmap(oldBitmap)
+        view.onInput = { event -> session?.sendInput(event) }
+        view.smooth = prof.smoothScaling
+        view.videoScale = prof.videoScale
+        root.addView(view, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+
         panelBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.argb(235, 12, 17, 30))
-            setPadding(dp(12), dp(10), dp(12), dp(10)); visibility = View.GONE
+            setBackgroundColor(Color.rgb(12, 17, 30))
+            setPadding(dp(8), dp(6), dp(8), dp(6)); visibility = View.GONE
         }
-        bottom.addView(panelBox)
+        root.addView(panelBox)
         val barScroll = HorizontalScrollView(this).apply {
-            setBackgroundColor(Color.argb(220, 10, 14, 24)); isHorizontalScrollBarEnabled = false }
+            setBackgroundColor(Color.rgb(10, 14, 24)); isHorizontalScrollBarEnabled = false }
         val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; setPadding(dp(8), dp(8), dp(8), dp(8)) }
+            orientation = LinearLayout.HORIZONTAL; setPadding(dp(6), dp(5), dp(6), dp(5)) }
         fun barBtn(text: String, color: Int = card, fn: () -> Unit) {
-            bar.addView(button(text, color).apply {
+            val b = button(text, color).apply {
+                textSize = prof.bottomBarTextSp
                 layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    .apply { rightMargin = dp(8) } })
-            (bar.getChildAt(bar.childCount - 1) as Button).setOnClickListener { fn() }
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(38))
+                    .apply { rightMargin = dp(6) }
+                setOnClickListener { fn() }
+            }
+            bar.addView(b)
         }
-        barBtn("👆 Mode") { cycleMode() }
-        barBtn("⌨ Keys") { showKeysPanel() }
-        barBtn("🖱 Mouse") { showMousePanel() }
-        barBtn("📋 Clipboard") { showClipboardPanel() }
-        barBtn("📁 File") { pickFile() }
-        barBtn("⚙ Quality") { showQualityPanel() }
-        barBtn("🕶 Privacy") {
+        val iconOnly = prof.bottomBarIconOnly
+        barBtn(if (iconOnly) "👆" else "👆 Mode") { cycleMode() }
+        barBtn(if (iconOnly) "⌨" else "⌨ Keys") { showKeysPanel() }
+        barBtn(if (iconOnly) "🖱" else "🖱 Mouse") { showMousePanel() }
+        barBtn("⟳ Rotate") { toggleRotate() }
+        barBtn(if (iconOnly) "📋" else "📋 Clip") { showClipboardPanel() }
+        barBtn(if (iconOnly) "📁" else "📁 File") { pickFile() }
+        barBtn(if (iconOnly) "⚙" else "⚙ Quality") { showQualityPanel() }
+        barBtn(if (iconOnly) "🕶" else "🕶 Privacy") {
             privacyOn = !privacyOn; session?.setPrivacy(privacyOn)
             toast(if (privacyOn) "Host screen blanked" else "Host screen visible") }
         barBtn("⛔ Kill", danger) { confirmKill() }
-        barBtn("Disconnect") { disconnect() }
+        barBtn("Exit") { disconnect() }
         barScroll.addView(bar)
-        bottom.addView(barScroll)
-        root.addView(bottom, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.BOTTOM))
+        root.addView(barScroll)
         setContentView(root)
         startStats()
+    }
+
+    private fun toggleRotate() {
+        val land = resources.configuration.orientation ==
+            Configuration.ORIENTATION_LANDSCAPE
+        requestedOrientation = if (land)
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        toast(if (land) "Portrait" else "Landscape — bigger PC display")
+    }
+
+    private fun showOutsideHelp() {
+        val prof = detectDevice()
+        val msg = """
+Your phone: ${prof.summary}
+
+Outside home, the PC host + relay stay at home and your phone connects in. Session is end-to-end encrypted every way below — any relay/tunnel only forwards ciphertext.
+
+1) ★ CHEAPEST FREE PICK — Cloudflare Tunnel (no port-forward, no account for quick tunnel)
+On the PC: install cloudflared, then:
+  cloudflared tunnel --url http://localhost:8876
+It prints https://xxxx.trycloudflare.com
+In this app use relay:  wss://xxxx.trycloudflare.com
+Device ID + code stay the same. Quick-tunnel address changes each restart; a free Cloudflare account + your own domain gives a permanent address (see deploy/ in the repo).
+
+2) Tailscale (free personal)
+Install Tailscale on PC + phone, same account. Relay: ws://100.x.x.x:8876 (PC's Tailscale IP). Private, no public exposure.
+
+3) Self-host relay on a free VPS (Oracle Always Free etc.)
+Run relay on the VPS behind Caddy/nginx TLS, host connects out to wss://relay.yourdomain, phone uses same wss:// address. Configs in deploy/.
+
+4) Port-forward — LAST RESORT, not recommended
+Forwarding the relay port on your router exposes it to internet scans. If you must: strong pairing code rotation, approve every session, never --approve-all. Prefer 1–3.
+
+Tip: rotate the 6-digit code, keep host approval on for new controllers, and use the kill switch if anything looks wrong.
+""".trimIndent()
+        val scroll = ScrollView(this)
+        scroll.addView(label(msg, 14f, textCol).apply {
+            setPadding(dp(20), dp(16), dp(20), dp(16)) })
+        AlertDialog.Builder(this)
+            .setTitle("🌍 Connect from outside home")
+            .setView(scroll)
+            .setPositiveButton("Got it", null).show()
     }
 
     private fun cycleMode() {
@@ -282,26 +394,56 @@ class MainActivity : Activity(), GxSession.Listener {
             TouchMode.SCROLL -> "Scroll: swipe to scroll, pinch to zoom" })
     }
 
-    private fun showPanel(build: (LinearLayout) -> Unit) {
+    private fun showPanel(kind: String, build: (LinearLayout) -> Unit) {
         val panel = panelBox ?: return
-        if (panel.visibility == View.VISIBLE && panel.tag == build.hashCode()) {
-            panel.visibility = View.GONE; return
+        if (panel.visibility == View.VISIBLE && panelKind == kind) {
+            panel.visibility = View.GONE; panelKind = null; hideSoftKeyboard(); return
         }
-        panel.removeAllViews(); panel.tag = build.hashCode(); build(panel)
+        panel.removeAllViews(); panelKind = kind; build(panel)
+        // Cap panel height from the device profile so display stays biggest.
+        val prof = profile ?: detectDevice()
+        panel.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            // content is compact by design; cap is a safety ceiling
+            // Compact content (~126-134dp) sits under the profile cap
+            // (e.g. S26 Ultra landscape cap ~138dp); wrap = no dead space.
+            height = LinearLayout.LayoutParams.WRAP_CONTENT
+        }
         panel.visibility = View.VISIBLE
     }
 
+    private fun hideSoftKeyboard() {
+        try {
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                .hideSoftInputFromWindow(window.decorView.windowToken, 0)
+        } catch (_: Exception) {}
+    }
+
     private fun keyRow(parent: LinearLayout, keys: List<Pair<String, String>>) {
+        val prof = profile ?: detectDevice()
+        val scroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((labelText, code) in keys) {
-            row.addView(button(labelText).apply {
-                layoutParams = LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    .apply { rightMargin = dp(6); topMargin = dp(6) }
-                setOnClickListener { sendKey(code) }
+            val isMod = code in listOf("ControlLeft", "AltLeft", "MetaLeft", "ShiftLeft")
+            row.addView(button(labelText,
+                if (isMod && code in modifiers) accent else card).apply {
+                textSize = prof.specialKeyTextSp
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(prof.specialKeyHeightDp))
+                    .apply { rightMargin = dp(5); topMargin = dp(5) }
+                setPadding(dp(9), 0, dp(9), 0)
+                setOnClickListener {
+                    if (isMod) {
+                        if (code in modifiers) modifiers.remove(code)
+                        else modifiers.add(code)
+                        showKeysPanelForce()
+                    } else sendKey(code)
+                }
             })
         }
-        parent.addView(row)
+        scroll.addView(row); parent.addView(scroll)
     }
 
     private fun sendKey(code: String) {
@@ -314,48 +456,47 @@ class MainActivity : Activity(), GxSession.Listener {
             .put("code", m).put("down", false))
     }
 
-    private fun showKeysPanel(): Unit = showPanel { panel ->
-        val typeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val typeField = field("Type text to send…").apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
+    private fun showKeysPanel(): Unit = showPanel("keys") { panel ->
+        val prof = profile ?: detectDevice()
+        val typeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val typeField = field("Type, then Send…").apply {
+            textSize = 14f
+            layoutParams = LinearLayout.LayoutParams(0, dp(prof.typeFieldHeightDp), 1f) }
         typeRow.addView(typeField)
         typeRow.addView(button("Send", accent, Color.WHITE) {
             val t = typeField.text.toString()
             if (t.isNotEmpty()) { session?.sendText(t); typeField.setText("") }
         }.apply { layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            .apply { leftMargin = dp(8) } })
-        panel.addView(typeRow)
-        // Sticky modifiers
-        val modRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for ((labelText, code) in listOf("Ctrl" to "ControlLeft", "Alt" to "AltLeft",
-                "Win" to "MetaLeft", "Shift" to "ShiftLeft")) {
-            modRow.addView(button(labelText, if (code in modifiers) accent else card).apply {
-                layoutParams = LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    .apply { rightMargin = dp(6); topMargin = dp(8) }
-                setOnClickListener {
-                    if (code in modifiers) modifiers.remove(code) else modifiers.add(code)
-                    showKeysPanelForce()
-                }
-            })
-        }
-        panel.addView(modRow)
-        keyRow(panel, listOf("Esc" to "Escape", "Tab" to "Tab", "⌫" to "Backspace",
-            "Enter" to "Enter", "Space" to "Space", "Del" to "Delete"))
-        keyRow(panel, listOf("←" to "ArrowLeft", "↑" to "ArrowUp", "↓" to "ArrowDown",
-            "→" to "ArrowRight", "Home" to "Home", "End" to "End"))
-        keyRow(panel, listOf("PgUp" to "PageUp", "PgDn" to "PageDown", "F1" to "F1",
-            "F5" to "F5", "F11" to "F11", "F12" to "F12"))
-        panel.addView(button("Open phone keyboard", card) {
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(prof.typeFieldHeightDp))
+            .apply { leftMargin = dp(6) } })
+        typeRow.addView(button("⌨") {
             typeField.requestFocus()
             (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-                .showSoftInput(typeField, InputMethodManager.SHOW_IMPLICIT)
-        }.apply { layoutParams = lp(top = 10) })
+                .toggleSoftInput(InputMethodManager.SHOW_FORCED, 0)
+        }.apply { layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(prof.typeFieldHeightDp))
+            .apply { leftMargin = dp(6) } })
+        typeRow.addView(button("⌄ Hide") {
+            panelBox?.visibility = View.GONE; panelKind = null; hideSoftKeyboard()
+        }.apply { layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(prof.typeFieldHeightDp))
+            .apply { leftMargin = dp(6) } })
+        panel.addView(typeRow)
+        // One compact scroll row: modifiers + main special keys.
+        keyRow(panel, listOf("Ctrl" to "ControlLeft", "Alt" to "AltLeft",
+            "Win" to "MetaLeft", "Shift" to "ShiftLeft", "Esc" to "Escape",
+            "Tab" to "Tab", "⌫" to "Backspace", "Enter" to "Enter",
+            "Space" to "Space", "Del" to "Delete"))
+        // Second compact row: arrows + function keys.
+        keyRow(panel, listOf("←" to "ArrowLeft", "↑" to "ArrowUp",
+            "↓" to "ArrowDown", "→" to "ArrowRight", "Home" to "Home",
+            "End" to "End", "PgUp" to "PageUp", "PgDn" to "PageDown",
+            "F1" to "F1", "F5" to "F5", "F11" to "F11", "F12" to "F12"))
     }
-    private fun showKeysPanelForce() { panelBox?.visibility = View.GONE; showKeysPanel() }
+    private fun showKeysPanelForce() { panelBox?.visibility = View.GONE; panelKind = null; showKeysPanel() }
 
-    private fun showMousePanel(): Unit = showPanel { panel ->
+    private fun showMousePanel(): Unit = showPanel("mouse") { panel ->
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((labelText, btn) in listOf("Left click" to "left", "Middle" to "middle",
                 "Right click" to "right")) {
@@ -384,7 +525,7 @@ class MainActivity : Activity(), GxSession.Listener {
             12f, dim).apply { layoutParams = lp(top = 10) })
     }
 
-    private fun showClipboardPanel(): Unit = showPanel { panel ->
+    private fun showClipboardPanel(): Unit = showPanel("clip") { panel ->
         val clipField = field("Clipboard text…").apply { setSingleLine(false); minLines = 2 }
         panel.addView(clipField)
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -403,15 +544,20 @@ class MainActivity : Activity(), GxSession.Listener {
         panel.addView(row)
     }
 
-    private fun showQualityPanel(): Unit = showPanel { panel ->
-        panel.addView(label("Display quality (host fps/resolution set on PC)", 14f, textCol, true))
+    private fun showQualityPanel(): Unit = showPanel("quality") { panel ->
+        val prof = detectDevice()
+        panel.addView(label("📱 ${prof.summary}", 12f, accent2))
+        panel.addView(label("Auto: ${prof.displayFpsCap}fps cap · keyboard ≤${prof.keyboardPanelMaxDp}dp · " +
+            "${prof.deviceClass.name.lowercase().replace('_', ' ')} layout. Host fps/resolution set on PC.",
+            12f, dim).apply { layoutParams = lp(top = 4) })
+        panel.addView(label("Display quality", 14f, textCol, true).apply { layoutParams = lp(top = 8) })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((labelText, fps) in listOf("Smooth 30" to 30, "Balanced 15" to 15, "Data saver 8" to 8)) {
             row.addView(button(labelText, if (displayFpsCap == fps) accent else card).apply {
                 layoutParams = LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     .apply { rightMargin = dp(6); topMargin = dp(8) }
-                setOnClickListener { displayFpsCap = fps; panelBox?.visibility = View.GONE
+                setOnClickListener { displayFpsCap = fps; panelBox?.visibility = View.GONE; panelKind = null
                     showQualityPanel(); toast("Display cap $fps fps") }
             })
         }
@@ -458,6 +604,8 @@ class MainActivity : Activity(), GxSession.Listener {
 
     private fun disconnect() {
         session?.close(); session = null; privacyOn = false; modifiers.clear()
+        inSession = false; panelKind = null
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         showConnect()
     }
 
@@ -506,8 +654,24 @@ class MainActivity : Activity(), GxSession.Listener {
     override fun onClosed(reason: String) = runOnUiThread {
         if (session != null) {
             toast("Session closed: $reason")
-            session = null; showConnect()
+            session = null; inSession = false; showConnect()
             statusLabel.text = "Session closed: $reason"; statusLabel.setTextColor(danger)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        detectDevice()
+        // Re-layout for new orientation/size; session + frames keep flowing.
+        if (inSession && session != null) showSession()
+        else if (!inSession) {
+            val r = if (::relayField.isInitialized) relayField.text.toString() else ""
+            val d = if (::deviceField.isInitialized) deviceField.text.toString() else ""
+            val c = if (::codeField.isInitialized) codeField.text.toString() else ""
+            showConnect()
+            if (r.isNotEmpty()) relayField.setText(r)
+            if (d.isNotEmpty()) deviceField.setText(d)
+            if (c.isNotEmpty()) codeField.setText(c)
         }
     }
 

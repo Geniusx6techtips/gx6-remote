@@ -6,9 +6,12 @@
 // in composing text (the word being built / swipe-typed) and commits; this
 // differ turns those callbacks into minimal PC operations:
 //
-//   composing "h" -> "he" -> "hel"   Insert h, Insert e, Insert l
-//   autocorrect "hel" -> "hello "    Insert "lo " (common prefix kept)
-//   swipe word replaced              Backspace xN + Insert final
+//   composing "h" -> "he" -> "hel"   buffered, NOT mirrored (v1.4)
+//   commit "hel"                     Insert "hel" exactly, once
+//   autocorrect replacement          never reaches the PC: only the
+//                                    final committed text is sent, so
+//                                    there are no backspace storms and
+//                                    passwords arrive exactly as typed
 //   backspace with no composing      Backspace (deletes on the PC)
 //   "\n" / "\t" in committed text    Enter / Tab key ops, never raw text
 package com.geniusx6.gx6remote.input
@@ -22,32 +25,38 @@ sealed class TextOp {
 }
 
 class LiveTextDiffer {
-    /** Composing text already mirrored on the PC, not yet committed. */
+    /** Composing text buffered locally, not yet sent to the PC. */
     var composing: String = ""
         private set
 
     fun reset() { composing = "" }
 
-    /** IME updated the in-progress word. Mirror the change live. */
+    /**
+     * IME updated the in-progress word. Buffer it only (v1.4 accuracy):
+     * mirroring composing live meant an autocorrect/swipe replacement
+     * fired backspaces at the PC, which corrupted passwords. With
+     * suggestions disabled most IMEs commit per keystroke, so typing
+     * still lands live; word-composing IMEs land on commit, exactly.
+     */
     fun onComposingText(text: CharSequence?): List<TextOp> {
-        val next = text?.toString() ?: ""
-        val ops = diff(composing, next)
-        composing = next
-        return ops
+        composing = text?.toString() ?: ""
+        return emptyList()
     }
 
     /** IME committed final text (word + space, punctuation, paste, emoji). */
     fun onCommitText(text: CharSequence?): List<TextOp> {
+        // Committed text replaces any composing buffer; send it once,
+        // exactly as committed. No diff, no backspaces.
         val next = text?.toString() ?: ""
-        val ops = if (composing.isEmpty()) insertOps(next) else diff(composing, next)
         composing = ""
-        return ops
+        return insertOps(next)
     }
 
-    /** Composing finished as-is: text already on the PC, nothing to send. */
+    /** Composing finished as-is: send the buffered text exactly once. */
     fun onFinishComposing(): List<TextOp> {
+        val buffered = composing
         composing = ""
-        return emptyList()
+        return insertOps(buffered)
     }
 
     /**
@@ -60,14 +69,12 @@ class LiveTextDiffer {
         val ops = mutableListOf<TextOp>()
         var b = before.coerceAtLeast(0)
         if (b > 0 && composing.isNotEmpty()) {
+            // Buffered text never reached the PC: trimming it needs no
+            // PC backspace. Only deletion past the buffer hits the PC.
             val eat = minOf(b, composing.length)
-            // Never split a surrogate pair (emoji) when trimming.
             var cut = composing.length - eat
             if (cut > 0 && composing[cut - 1].isHighSurrogate()) cut--
-            val removedText = composing.substring(cut)
             composing = composing.substring(0, cut)
-            if (removedText.isNotEmpty()) ops += TextOp.Backspace(
-                removedText.codePointCount(0, removedText.length))
             b -= eat
         }
         if (b > 0) ops += TextOp.Backspace(b)

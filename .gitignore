@@ -98,3 +98,4 @@ desktop.ini
 coverage/
 *.profraw
 lcov.info
+android/release-keystore/

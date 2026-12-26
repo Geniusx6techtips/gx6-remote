@@ -14,31 +14,34 @@ private fun check(name: String, actual: Any?, expected: Any?) {
 }
 
 fun main() {
-    // Tap typing: composing grows letter by letter, sent live.
+    // v1.4 exact typing: composing is buffered, never mirrored, so an
+    // autocorrect replacement can never fire backspaces at the PC.
     val d = LiveTextDiffer()
-    check("type h", d.onComposingText("h"), listOf(TextOp.Insert("h")))
-    check("type he", d.onComposingText("he"), listOf(TextOp.Insert("e")))
-    check("type hel", d.onComposingText("hel"), listOf(TextOp.Insert("l")))
-    // Autocorrect/commit replaces the word + trailing space.
-    check("commit hello ", d.onCommitText("hello "),
-        listOf(TextOp.Insert("lo ")))
+    check("composing h buffered", d.onComposingText("h"), emptyList<TextOp>())
+    check("composing he buffered", d.onComposingText("he"), emptyList<TextOp>())
+    check("composing hel buffered", d.onComposingText("hel"), emptyList<TextOp>())
+    check("commit exact once", d.onCommitText("hel"),
+        listOf(TextOp.Insert("hel")))
     check("composing cleared", d.composing, "")
+    // Per-keystroke commit (visible-password IME): live + exact.
+    check("commit P", d.onCommitText("P"), listOf(TextOp.Insert("P")))
+    check("commit @", d.onCommitText("@"), listOf(TextOp.Insert("@")))
+    check("commit 5", d.onCommitText("5"), listOf(TextOp.Insert("5")))
 
-    // Swipe typing: composing preview replaced by final word.
+    // Swipe/autocorrect: only final word sent, zero backspaces.
     val s = LiveTextDiffer()
     s.onComposingText("helo")
-    // diff("helo","hello"): prefix "hel" + suffix "o", insert missing "l"
-    check("swipe fix", s.onCommitText("hello"),
-        listOf(TextOp.Insert("l")))
+    check("swipe final only", s.onCommitText("hello"),
+        listOf(TextOp.Insert("hello")))
 
-    // Backspace: eats composing first, then the PC.
+    // Backspace: eats buffered composing silently, then the PC.
     val b = LiveTextDiffer()
     b.onComposingText("abc")
-    check("backspace composing", b.onDeleteSurrounding(1, 0),
-        listOf(TextOp.Backspace(1)))
+    check("backspace composing silent", b.onDeleteSurrounding(1, 0),
+        emptyList<TextOp>())
     check("composing after bs", b.composing, "ab")
     check("backspace past composing", b.onDeleteSurrounding(5, 0),
-        listOf(TextOp.Backspace(2), TextOp.Backspace(3)))
+        listOf(TextOp.Backspace(3)))
     check("backspace on PC", b.onDeleteSurrounding(1, 0),
         listOf(TextOp.Backspace(1)))
     check("forward delete", b.onDeleteSurrounding(0, 2),
@@ -56,16 +59,19 @@ fun main() {
         listOf(TextOp.Insert("a"), TextOp.Key("Tab"), TextOp.Insert("b")))
     check("empty commit", c.onCommitText(""), emptyList<TextOp>())
 
-    // Emoji backspace = one PC press, not two surrogate halves.
+    // Emoji in buffer trimmed without splitting surrogate pair.
     val e = LiveTextDiffer()
     e.onComposingText("a😀")
-    check("emoji backspace one press", e.onDeleteSurrounding(2, 0),
-        listOf(TextOp.Backspace(1)))
+    check("emoji buffer trim silent", e.onDeleteSurrounding(2, 0),
+        emptyList<TextOp>())
+    check("emoji buffer left", e.composing, "a")
 
-    // Finish composing sends nothing (already mirrored live).
+    // Finish composing sends buffered text exactly once.
     val f = LiveTextDiffer()
     f.onComposingText("word")
-    check("finish composing", f.onFinishComposing(), emptyList<TextOp>())
+    check("finish composing sends once", f.onFinishComposing(),
+        listOf(TextOp.Insert("word")))
+    check("finish again empty", f.onFinishComposing(), emptyList<TextOp>())
 
     // Key mapping (Android KeyEvent constants).
     check("KEYCODE_DEL", AndroidKeyMap.codeFor(67), "Backspace")

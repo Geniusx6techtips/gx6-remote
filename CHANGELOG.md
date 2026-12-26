@@ -12,6 +12,24 @@ GX6 Remote is completely free and unlimited at every version: no tiers,
 no device/session limits, no account, no commercial-use detection.
 A changelog entry will never announce a paywall.
 
+## [1.4.0] — 2026-12-27
+
+### Fixed
+- Typing accuracy (unlock passwords failed): host uinput typing now uses
+  human-like timing — 8ms shift settle, 15ms key hold, 8ms inter-key gap
+  (was zero-hold press+release with shift in the same frame, dropped by
+  lock screens/compositors). Shift held across shifted runs, all input
+  serialised under one lock with write-all semantics, minimum hold for
+  special keys/backspace, caps-lock state tracked from kernel LED events
+  so letter case stays exact. Full printable-ASCII round-trip tests.
+- Android: composing text is buffered and only committed text is sent,
+  exactly once — autocorrect/swipe replacement can no longer fire
+  backspace storms at the PC. Suggestions/autocorrect remain disabled.
+- Android release signing: proper release keystore (private, gitignored,
+  backed up offline by owner), release-signed APK, SIGNING.md guide with
+  Play Console internal-testing + F-Droid paths. Sideloads may still
+  show Play Protect until Play/F-Droid distribution.
+
 ## [1.3.0] — 2026-12-27
 
 ### Fixed / Added

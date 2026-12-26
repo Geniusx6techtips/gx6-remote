@@ -32,6 +32,11 @@ import android.widget.*
 import com.geniusx6.gx6remote.net.GxSession
 import com.geniusx6.gx6remote.ui.RemoteView
 import com.geniusx6.gx6remote.ui.TouchMode
+import com.geniusx6.gx6remote.ui.LiveKeyboardView
+import com.geniusx6.gx6remote.input.AndroidKeyMap
+import com.geniusx6.gx6remote.input.TextOp
+import android.view.HapticFeedbackConstants
+import android.widget.FrameLayout
 import com.geniusx6.gx6remote.device.DeviceFacts
 import com.geniusx6.gx6remote.device.DeviceProfiler
 import com.geniusx6.gx6remote.device.LayoutProfile
@@ -70,6 +75,10 @@ class MainActivity : Activity(), GxSession.Listener {
     private var hasHinge = false
     private var panelKind: String? = null
     private var inSession = false
+    private var keyboardOpen = false
+    private var liveKeyboard: LiveKeyboardView? = null
+    private var keyboardBtn: Button? = null
+    private var floatKeyboardBtn: Button? = null
 
     /** Scan this phone: model, screen px/dpi/aspect, refresh, foldable hinge. */
     private fun detectDevice(): LayoutProfile {
@@ -296,8 +305,33 @@ class MainActivity : Activity(), GxSession.Listener {
         view.onInput = { event -> session?.sendInput(event) }
         view.smooth = prof.smoothScaling
         view.videoScale = prof.videoScale
-        root.addView(view, LinearLayout.LayoutParams(
+        // Video + floating ⌨ button: tap it (or ⌨ Keys below) and the
+        // phone's own keyboard opens; typing goes to the PC live.
+        val videoBox = FrameLayout(this)
+        videoBox.addView(view, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT))
+        floatKeyboardBtn = button(if (keyboardOpen) "⌨ ●" else "⌨",
+            if (keyboardOpen) accent else card,
+            if (keyboardOpen) Color.WHITE else textCol) { toggleKeyboard() }.apply {
+            textSize = 18f
+            layoutParams = FrameLayout.LayoutParams(dp(56), dp(48),
+                Gravity.BOTTOM or Gravity.END).apply {
+                rightMargin = dp(10); bottomMargin = dp(10) }
+            alpha = 0.92f
+        }
+        videoBox.addView(floatKeyboardBtn)
+        root.addView(videoBox, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        // Invisible 1dp capture field: exists only to summon the native
+        // IME. No box to look at, nothing to press Send on.
+        liveKeyboard = LiveKeyboardView(this).apply {
+            onOps = { ops -> handleTextOps(ops) }
+            onSpecialKey = { code -> sendKey(code); clearModifiersAfterUse() }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+        }
+        root.addView(liveKeyboard)
 
         panelBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -321,7 +355,15 @@ class MainActivity : Activity(), GxSession.Listener {
         }
         val iconOnly = prof.bottomBarIconOnly
         barBtn(if (iconOnly) "👆" else "👆 Mode") { cycleMode() }
-        barBtn(if (iconOnly) "⌨" else "⌨ Keys") { showKeysPanel() }
+        keyboardBtn = button(if (iconOnly) "⌨" else "⌨ Keys",
+            if (keyboardOpen) accent else card,
+            if (keyboardOpen) Color.WHITE else textCol) { toggleKeyboard() }.apply {
+            textSize = prof.bottomBarTextSp
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(38))
+                .apply { rightMargin = dp(6) }
+        }
+        bar.addView(keyboardBtn)
         barBtn(if (iconOnly) "🖱" else "🖱 Mouse") { showMousePanel() }
         barBtn("⟳ Rotate") { toggleRotate() }
         barBtn(if (iconOnly) "📋" else "📋 Clip") { showClipboardPanel() }
@@ -336,6 +378,7 @@ class MainActivity : Activity(), GxSession.Listener {
         root.addView(barScroll)
         setContentView(root)
         startStats()
+        if (keyboardOpen) root.post { openKeyboard() }
     }
 
     private fun toggleRotate() {
@@ -397,7 +440,9 @@ Tip: rotate the 6-digit code, keep host approval on for new controllers, and use
     private fun showPanel(kind: String, build: (LinearLayout) -> Unit) {
         val panel = panelBox ?: return
         if (panel.visibility == View.VISIBLE && panelKind == kind) {
-            panel.visibility = View.GONE; panelKind = null; hideSoftKeyboard(); return
+            panel.visibility = View.GONE; panelKind = null; hideSoftKeyboard()
+            if (kind == "keys") { keyboardOpen = false; refreshKeyboardButtons() }
+            return
         }
         panel.removeAllViews(); panelKind = kind; build(panel)
         // Cap panel height from the device profile so display stays biggest.
@@ -456,43 +501,95 @@ Tip: rotate the 6-digit code, keep host approval on for new controllers, and use
             .put("code", m).put("down", false))
     }
 
-    private fun showKeysPanel(): Unit = showPanel("keys") { panel ->
-        val prof = profile ?: detectDevice()
-        val typeRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val typeField = field("Type, then Send…").apply {
-            textSize = 14f
-            layoutParams = LinearLayout.LayoutParams(0, dp(prof.typeFieldHeightDp), 1f) }
-        typeRow.addView(typeField)
-        typeRow.addView(button("Send", accent, Color.WHITE) {
-            val t = typeField.text.toString()
-            if (t.isNotEmpty()) { session?.sendText(t); typeField.setText("") }
-        }.apply { layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, dp(prof.typeFieldHeightDp))
-            .apply { leftMargin = dp(6) } })
-        typeRow.addView(button("⌨") {
-            typeField.requestFocus()
+    /** ⌨ button: open/close the phone's native keyboard, typing live. */
+    private fun toggleKeyboard() {
+        if (keyboardOpen) closeKeyboard() else openKeyboard()
+    }
+
+    private fun openKeyboard() {
+        keyboardOpen = true
+        showKeysPanelForce()
+        refreshKeyboardButtons()
+        val kb = liveKeyboard ?: return
+        kb.requestFocus()
+        kb.post {
             (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-                .toggleSoftInput(InputMethodManager.SHOW_FORCED, 0)
-        }.apply { layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, dp(prof.typeFieldHeightDp))
-            .apply { leftMargin = dp(6) } })
-        typeRow.addView(button("⌄ Hide") {
-            panelBox?.visibility = View.GONE; panelKind = null; hideSoftKeyboard()
-        }.apply { layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, dp(prof.typeFieldHeightDp))
-            .apply { leftMargin = dp(6) } })
-        panel.addView(typeRow)
-        // One compact scroll row: modifiers + main special keys.
+                .showSoftInput(kb, InputMethodManager.SHOW_IMPLICIT)
+        }
+        kb.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    }
+
+    private fun closeKeyboard() {
+        keyboardOpen = false
+        liveKeyboard?.resetDiffer()
+        panelBox?.visibility = View.GONE; panelKind = null
+        hideSoftKeyboard()
+        refreshKeyboardButtons()
+    }
+
+    private fun refreshKeyboardButtons() {
+        val prof = profile
+        keyboardBtn?.apply {
+            text = if (prof?.bottomBarIconOnly == true) "⌨" else "⌨ Keys"
+            background = rounded(if (keyboardOpen) accent else card, 12)
+            setTextColor(if (keyboardOpen) Color.WHITE else textCol)
+        }
+        floatKeyboardBtn?.apply {
+            text = if (keyboardOpen) "⌨ ●" else "⌨"
+            background = rounded(if (keyboardOpen) accent else card, 12)
+            setTextColor(if (keyboardOpen) Color.WHITE else textCol)
+        }
+    }
+
+    /** Live ops from the native phone keyboard -> PC, immediately. */
+    private fun handleTextOps(ops: List<TextOp>) {
+        for (op in ops) {
+            when (op) {
+                is TextOp.Insert -> {
+                    val shortcut = if (modifiers.isNotEmpty())
+                        AndroidKeyMap.shortcutCodeFor(op.text) else null
+                    if (shortcut != null) {
+                        sendKey(shortcut); clearModifiersAfterUse()
+                    } else session?.sendText(op.text)
+                }
+                is TextOp.Backspace -> repeat(op.count) { sendKey("Backspace") }
+                is TextOp.DeleteForward -> repeat(op.count) { sendKey("Delete") }
+                is TextOp.Key -> { sendKey(op.code); clearModifiersAfterUse() }
+            }
+        }
+    }
+
+    private fun clearModifiersAfterUse() {
+        if (modifiers.isNotEmpty()) {
+            modifiers.clear()
+            if (keyboardOpen) showKeysPanelForce()
+        }
+    }
+
+    /**
+     * Slim special-keys bar that sits directly above the native IME.
+     * No text box, no Send: the phone keyboard below it types live.
+     */
+    private fun showKeysPanel(): Unit = showPanel("keys") { panel ->
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        statusRow.addView(label("● Typing to PC — phone keyboard is live",
+            12f, accent2, true).apply {
+            layoutParams = LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f) })
+        statusRow.addView(button("⌄ Hide keyboard") { closeKeyboard() }.apply {
+            textSize = 12f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(32)) })
+        panel.addView(statusRow)
         keyRow(panel, listOf("Ctrl" to "ControlLeft", "Alt" to "AltLeft",
             "Win" to "MetaLeft", "Shift" to "ShiftLeft", "Esc" to "Escape",
             "Tab" to "Tab", "⌫" to "Backspace", "Enter" to "Enter",
-            "Space" to "Space", "Del" to "Delete"))
-        // Second compact row: arrows + function keys.
-        keyRow(panel, listOf("←" to "ArrowLeft", "↑" to "ArrowUp",
-            "↓" to "ArrowDown", "→" to "ArrowRight", "Home" to "Home",
-            "End" to "End", "PgUp" to "PageUp", "PgDn" to "PageDown",
-            "F1" to "F1", "F5" to "F5", "F11" to "F11", "F12" to "F12"))
+            "←" to "ArrowLeft", "↑" to "ArrowUp",
+            "↓" to "ArrowDown", "→" to "ArrowRight", "Del" to "Delete",
+            "Home" to "Home", "End" to "End", "PgUp" to "PageUp",
+            "PgDn" to "PageDown", "F1" to "F1", "F5" to "F5",
+            "F11" to "F11", "F12" to "F12"))
     }
     private fun showKeysPanelForce() { panelBox?.visibility = View.GONE; panelKind = null; showKeysPanel() }
 
@@ -604,7 +701,8 @@ Tip: rotate the 6-digit code, keep host approval on for new controllers, and use
 
     private fun disconnect() {
         session?.close(); session = null; privacyOn = false; modifiers.clear()
-        inSession = false; panelKind = null
+        inSession = false; panelKind = null; keyboardOpen = false
+        hideSoftKeyboard()
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         showConnect()
     }
@@ -654,7 +752,7 @@ Tip: rotate the 6-digit code, keep host approval on for new controllers, and use
     override fun onClosed(reason: String) = runOnUiThread {
         if (session != null) {
             toast("Session closed: $reason")
-            session = null; inSession = false; showConnect()
+            session = null; inSession = false; keyboardOpen = false; showConnect()
             statusLabel.text = "Session closed: $reason"; statusLabel.setTextColor(danger)
         }
     }
@@ -678,6 +776,10 @@ Tip: rotate the 6-digit code, keep host approval on for new controllers, and use
     override fun onDestroy() { session?.close(); stopStats(); super.onDestroy() }
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (session != null) disconnect() else super.onBackPressed()
+        when {
+            keyboardOpen -> closeKeyboard()
+            session != null -> disconnect()
+            else -> super.onBackPressed()
+        }
     }
 }

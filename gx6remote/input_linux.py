@@ -57,6 +57,33 @@ class DemoSink:
         pass
 
 
+# char -> (evdev code, needs shift), US layout. Live typing from phones
+# arrives as text events; uinput has no "type string", so map per char.
+def _build_text_key_map():
+    m = {}
+    rows = [("1234567890", 2), ("qwertyuiop", 16), ("asdfghjkl", 30),
+            ("zxcvbnm", 44)]
+    for chars, first in rows:
+        for i, ch in enumerate(chars):
+            m[ch] = (first + i, False)
+            if ch.isalpha():
+                m[ch.upper()] = (first + i, True)
+    shifted_digits = "!@#$%^&*()"
+    for i, ch in enumerate(shifted_digits):
+        m[ch] = (2 + i, True)
+    plain = {" ": 57, "-": 12, "=": 13, "[": 26, "]": 27, ";": 39,
+             "'": 40, "`": 41, "\\": 43, ",": 51, ".": 52, "/": 53,
+             "\n": 28, "\r": 28, "\t": 15, "\x08": 14}
+    shifted = {"_": 12, "+": 13, "{": 26, "}": 27, ":": 39, '"': 40,
+               "~": 41, "|": 43, "<": 51, ">": 52, "?": 53}
+    m.update({c: (code, False) for c, code in plain.items()})
+    m.update({c: (code, True) for c, code in shifted.items()})
+    return m
+
+
+TEXT_KEY_MAP = _build_text_key_map()
+
+
 class UinputSink:
     name = "uinput"
 
@@ -109,10 +136,26 @@ class UinputSink:
             self._emit(EV_KEY, event["evdev"], 1 if event["down"] else 0)
             self._sync()
         elif kind == "text":
-            # uinput has no "type string"; per-character key events would
-            # need a layout map. v1: rely on key events for typing; text
-            # events are handled by xdotool/demo sinks.
-            pass
+            self._type_text(event.get("text", ""))
+
+    def _tap(self, code, shift=False):
+        if shift:
+            self._emit(EV_KEY, 42, 1)  # KEY_LEFTSHIFT
+        self._emit(EV_KEY, code, 1); self._sync()
+        self._emit(EV_KEY, code, 0); self._sync()
+        if shift:
+            self._emit(EV_KEY, 42, 0); self._sync()
+
+    def _type_text(self, text):
+        """Type live phone-keyboard text via the US layout evdev map.
+
+        Characters outside the map (most non-Latin scripts, emoji) are
+        skipped rather than mistyped; clipboard send covers those.
+        """
+        for ch in text:
+            mapped = TEXT_KEY_MAP.get(ch)
+            if mapped is not None:
+                self._tap(*mapped)
 
     def close(self):
         try:

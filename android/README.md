@@ -3,11 +3,11 @@
 Completely free, unlimited, open-source remote desktop.
 Copyright (c) 2026 GeniusX6 (Adhip Pandey). MIT licence.
 
-## Status: native app v1.2 built ✅ (debug APK, sideload)
+## Status: native app v1.3 built ✅ (debug APK, sideload)
 
 Polished native Kotlin app — no WebView. Dark GX theme, GX logo icon +
 splash, built and signed (debug key) as
-`app/build/outputs/apk/debug/app-debug.apk` v1.2 (~1.1MB, min Android 8.0).
+`app/build/outputs/apk/debug/app-debug.apk` v1.3 (~1.1MB, min Android 8.0).
 
 **Features**
 
@@ -15,10 +15,14 @@ splash, built and signed (debug key) as
 - Full-screen session canvas, pinch zoom, cursor marker
 - Touch modes: **Direct** (tap/drag/long-press right-click),
   **Trackpad** (relative cursor), **Scroll** (swipe + two-finger scroll)
-- **Compact collapsible keyboard**: video resizes *above* the panel and
-  soft keyboard (never covered), one-row scrollable special keys +
-  sticky Ctrl/Alt/Win/Shift, compact type field, ⌄ Hide toggle,
-  landscape-optimised, ⟳ Rotate button for a bigger PC display
+- **Native phone keyboard, live typing**: tap ⌨ Keys (or the floating
+  ⌨ on the display) and your real phone keyboard opens — type and it
+  lands on the PC keystroke by keystroke. No text box, no Send button.
+  Composing/swipe/autocorrect diffed live, backspace/enter/space exact,
+  suggestions disabled for passwords/code. Slim special-keys bar above
+  the keyboard (sticky Ctrl/Alt/Win/Shift, Esc/Tab/arrows/F-keys),
+  video resizes *above* it (never covered), landscape-optimised,
+  ⟳ Rotate for a bigger PC display
 - **Device auto-detect**: model, resolution/dpi/aspect, refresh rate,
   foldable hinge posture, orientation → auto layout, keyboard size,
   touch targets, video scaling and fps cap. Shown on the connect

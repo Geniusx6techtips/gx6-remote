@@ -20,7 +20,7 @@ sed 's|<manifest |<manifest package="com.geniusx6.gx6remote" |' \
 "$BT/aapt2" link -o "$WORK/unsigned.apk" -I "$ANDROID_JAR" \
   --manifest "$WORK/AndroidManifest.xml" \
   --java "$WORK/gen" --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 3 --version-name 1.2 "$WORK/res.zip"
+  --version-code 4 --version-name 1.3 "$WORK/res.zip"
 
 echo "== kotlin =="
 find app/src/main/java "$WORK/gen" -name '*.kt' -o -name '*.java' > "$WORK/sources.txt"

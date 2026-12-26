@@ -12,6 +12,22 @@ GX6 Remote is completely free and unlimited at every version: no tiers,
 no device/session limits, no account, no commercial-use detection.
 A changelog entry will never announce a paywall.
 
+## [1.3.0] — 2026-12-27
+
+### Fixed / Added
+- Android keyboard is now the phone's native keyboard, live: tap ⌨ (or
+  the floating ⌨ on the display) and type — every keystroke goes to the
+  PC immediately. Empty type box + Send button removed. Composing,
+  swipe-typing and autocorrect replacement are diffed into minimal PC
+  operations; backspace/enter/space/tab handled; suggestions/autocorrect
+  disabled at the IME level so passwords/code arrive exactly as typed.
+  Slim special-keys bar (Ctrl/Alt/Win/Shift/Esc/Tab/arrows/F-keys) sits
+  above the IME, display resizes above it, landscape + device
+  auto-layout kept, typing indicator + haptic tap.
+- Host fix: Linux uinput sink now types text events via a US-layout
+  evdev map (previously ignored, so phone typing never reached a
+  Wayland/uinput host). No protocol change; old controllers keep working.
+
 ## [1.2.0] — 2026-12-27
 
 ### Fixed / Added

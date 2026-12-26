@@ -47,6 +47,9 @@ class LiveKeyboardView(context: Context) : EditText(context) {
             EditorInfo.IME_FLAG_NO_FULLSCREEN or
             EditorInfo.IME_ACTION_NONE
         importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
+        // Invisible IME capture only — keep it out of the a11y tree so
+        // screen readers describe the visible Keys button instead.
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     }
 
     fun resetDiffer() = differ.reset()

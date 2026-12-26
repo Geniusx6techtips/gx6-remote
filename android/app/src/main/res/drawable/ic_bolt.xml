@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GX6 Remote icon — Copyright (c) 2026 GeniusX6 (Adhip Pandey), MIT.
+     24dp stroke icon; tinted at runtime from DesignTokens colours. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="#FFFFFF">
+    <path android:pathData="M13,2 L5,13 h5 l-1,9 8,-11 h-5 z" android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF" android:strokeWidth="1.8"
+        android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</vector>

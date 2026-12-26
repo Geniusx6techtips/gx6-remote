@@ -81,7 +81,7 @@ anything else is skeleton or roadmap, not a promise.
 | Anti-scam banner, kill switch, cooling-off | Core safety UX | **Verified** in tests/demo |
 | Audit log (tamper-evident hash chain) | Local, on the host + relay | **Verified** incl. tamper detection |
 | Windows host | Skeleton only | **Skeleton / roadmap — not usable yet** |
-| Android controller | Native Kotlin app v1.4, release-signed APK (native phone keyboard with live typing, device auto-layout, touch modes, clipboard/files, stats) | **Working controller — sideload APK; host mode roadmap** |
+| Android controller | Native Kotlin app v1.5, release-signed APK (polished GX design-token UI, native phone keyboard with live typing, device auto-layout, touch modes, clipboard/files, stats) | **Working controller — sideload APK; host mode roadmap** |
 | Wayland host (PipeWire + xdg-desktop-portal) | Planned | **Roadmap — no portal capture yet** |
 | Hardware video (H.264/AV1), HDR, 4:4:4, 120 Hz | Planned | **Roadmap — not in v1** |
 | Clipboard (controller→host) + file transfer (SHA-256) | v1 | **Verified** in demo; audio roadmap |

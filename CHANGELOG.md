@@ -12,6 +12,29 @@ GX6 Remote is completely free and unlimited at every version: no tiers,
 no device/session limits, no account, no commercial-use detection.
 A changelog entry will never announce a paywall.
 
+## [1.5.0] — 2026-12-27
+
+### Changed
+- Android UI polish to professional standard (native Kotlin Views, zero
+  dependencies, no protocol/keyboard/device-detect change): design
+  tokens (`ui/DesignTokens.kt` — GX brand red/green/black sampled from
+  the avatar, 4dp spacing, radius, type, elevation, motion) applied
+  everywhere. Connect screen: hero logo ring, brand title, trust chips,
+  card with labelled icon inputs + focus/error states, primary Connect
+  button with connecting state, status banner (loading/info/error),
+  device card, recent devices with one-tap use/remove and an empty
+  state, help menu (outside-home / pairing / about dialogs).
+- Session HUD: glass top/bottom bars, live stats chips (fps · kbps ·
+  frame age), icon+label tab bar with active states, floating keyboard
+  button, waiting-for-screen loading card, slide-up panels (special
+  keys, mouse, clipboard, quality with segmented fps + smoothing
+  switch), styled kill confirmation.
+- Accessibility + motion: 48dp touch targets, AA contrast throughout
+  (white on brand red 4.7:1, secondary text ≥6.9:1), content
+  descriptions, live-region status, heading semantics, subtle
+  fade/slide entrances and button-press feedback, consistent dark
+  theme (splash, dialogs, status/nav bars).
+
 ## [1.4.0] — 2026-12-27
 
 ### Fixed

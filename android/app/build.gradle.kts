@@ -1,4 +1,4 @@
-// GX6 Remote — Android controller (v1 skeleton)
+// GX6 Remote — Android controller (native Kotlin Views, zero dependencies)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 plugins {
     id("com.android.application")
@@ -13,8 +13,8 @@ android {
         applicationId = "com.geniusx6.gx6remote"
         minSdk = 26          // Android 8.0+ (WebView + TLS 1.2 baseline)
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
     }
 
     buildTypes {
@@ -38,7 +38,6 @@ android {
 }
 
 dependencies {
-    // Deliberately empty: the controller is the web UI in a WebView,
-    // so the native shell needs no libraries. Add AndroidX only when
-    // a native screen actually needs it.
+    // Deliberately empty: native Kotlin Views only (design tokens in
+    // ui/DesignTokens.kt), so the app needs no libraries at all.
 }

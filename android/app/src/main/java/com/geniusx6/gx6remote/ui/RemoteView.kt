@@ -32,11 +32,29 @@ class RemoteView(context: Context) : View(context) {
     private var lastX = 0f; private var lastY = 0f
     private var downAt = 0L; private var downX = 0f; private var downY = 0f
     private var moved = false
+    private val density = context.resources.displayMetrics.density
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    // Brand cursor: white halo + green ring + red centre dot, readable
+    // on any remote desktop (light or dark).
+    private val cursorHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE; style = Paint.Style.STROKE
+        strokeWidth = 5f * density }
     private val cursorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(255, 122, 26); style = Paint.Style.STROKE; strokeWidth = 3f }
+        color = Gx.Color.brandGreenBright; style = Paint.Style.STROKE
+        strokeWidth = 2.5f * density }
+    private val cursorDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Gx.Color.brandRed; style = Paint.Style.FILL }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(160, 170, 190); textSize = 42f; textAlign = Paint.Align.CENTER }
+        color = Gx.Color.textSecondary; textSize = 17f * density
+        textAlign = Paint.Align.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD }
+    private val subTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Gx.Color.textMuted; textSize = 13f * density
+        textAlign = Paint.Align.CENTER }
+
+    init {
+        contentDescription = "Remote PC screen. Touch to control the PC."
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
 
     private val scaleDetector = ScaleGestureDetector(context,
         object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
@@ -141,19 +159,34 @@ class RemoteView(context: Context) : View(context) {
     fun wheel(dy: Int) = emit(org.json.JSONObject().put("kind", "wheel").put("dx", 0).put("dy", dy))
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(Color.rgb(5, 7, 12))
+        canvas.drawColor(Gx.Color.bgDeep)
         val bmp = bitmap
         if (bmp == null) {
-            canvas.drawText("Waiting for screen…", width / 2f, height / 2f, textPaint)
+            // The Activity overlays a loading card; this is the fallback
+            // if the canvas is ever shown without it.
+            canvas.drawText("Waiting for screen…", width / 2f,
+                height / 2f - 10f * density, textPaint)
+            canvas.drawText("The PC picture will appear here", width / 2f,
+                height / 2f + 16f * density, subTextPaint)
             return
         }
         val r = frameRect()
         canvas.drawBitmap(bmp, null, r, paint)
         // Cursor marker (trackpad mode + after direct touches)
         val cx = r.left + cursorX * r.width(); val cy = r.top + cursorY * r.height()
-        canvas.drawCircle(cx, cy, 14f, cursorPaint)
-        canvas.drawLine(cx - 22f, cy, cx + 22f, cy, cursorPaint)
-        canvas.drawLine(cx, cy - 22f, cx, cy + 22f, cursorPaint)
+        val ring = 13f * density; val tick = 20f * density
+        canvas.drawCircle(cx, cy, ring, cursorHaloPaint)
+        canvas.drawCircle(cx, cy, ring, cursorPaint)
+        canvas.drawLine(cx - tick, cy, cx - ring - 3f * density, cy, cursorPaint)
+        canvas.drawLine(cx + ring + 3f * density, cy, cx + tick, cy, cursorPaint)
+        canvas.drawLine(cx, cy - tick, cx, cy - ring - 3f * density, cursorPaint)
+        canvas.drawLine(cx, cy + ring + 3f * density, cx, cy + tick, cursorPaint)
+        canvas.drawCircle(cx, cy, 3f * density, cursorDotPaint)
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -222,6 +255,7 @@ class RemoteView(context: Context) : View(context) {
                     }
                     quick && !moved && mode == TouchMode.TRACKPAD -> click("left")
                 }
+                if (quick && !moved) performClick()
             }
             MotionEvent.ACTION_CANCEL -> if (dragging) {
                 dragging = false

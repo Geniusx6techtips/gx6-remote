@@ -1,0 +1,67 @@
+# Changelog
+
+Created by GeniusX6 (Adhip Pandey).
+
+All notable changes to GX6 Remote are documented here. The format is
+based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+the project aims to follow [Semantic Versioning](https://semver.org/)
+once v1.0.0 is released. Until then, 0.x releases may change the wire
+protocol between versions; the changelog will say so when they do.
+
+GX6 Remote is completely free and unlimited at every version: no tiers,
+no device/session limits, no account, no commercial-use detection.
+A changelog entry will never announce a paywall.
+
+## [Unreleased]
+
+### Added
+
+- Project documentation: README (manifesto, status, install
+  quickstart, comparison, roadmap, licence decision), ARCHITECTURE,
+  SECURITY, CONTRIBUTING, MIT LICENSE, and this changelog.
+- v1 secure-core design: end-to-end encryption (ephemeral X25519 +
+  ChaCha20-Poly1305), QR/short-code pairing with host-key pinning,
+  attended approval by default, per-controller unattended opt-in,
+  anti-scam cooling-off/banner/kill switch, and a hash-chained local
+  audit log. See SECURITY.md for the design and its honest limits.
+- Self-hostable relay design: forwards ciphertext only, holds no
+  session keys, free to run for unlimited devices and sessions.
+
+### Notes
+
+- v1 integration is in progress. The README Status table is the source
+  of truth for what is verified working versus skeleton/roadmap.
+  Windows, Android, Wayland portal capture, HDR/AV1, audio, clipboard,
+  and file transfer are **not** v1 features.
+- v1 video is JPEG frames over WebSocket; WebRTC transport and
+  hardware codecs are the v2 target.
+- v1 builds are unsigned; signed releases are on the roadmap.
+
+## [0.1.0] — Unreleased (initial v1 core)
+
+First public milestone once integration verification completes.
+Entries below describe the intended scope of that milestone and will be
+corrected to match what actually ships.
+
+### Added
+
+- Linux (X11) host: screen capture, mouse/keyboard injection, pairing
+  QR/short code, approval prompt, persistent session banner, one-key
+  kill switch.
+- Desktop controller: paired-host list with pinned keys, frame display,
+  absolute pointer, scancode keyboard plus Unicode text channel.
+- Relay: rendezvous by pairing identifier, ciphertext forwarding,
+  self-hostable with no artificial limits.
+- Direct/LAN connections using the same encrypted protocol.
+- Local audit log with hash-chained entries on the host.
+
+### Known limitations
+
+- JPEG frames over WebSocket: high bandwidth, not suitable for gaming
+  or video work.
+- No Wayland (PipeWire/xdg-desktop-portal) capture yet.
+- Windows host and Android controller/host are skeletons only.
+- No audio, clipboard sync, or file transfer yet.
+- Unsigned builds; no external security audit yet.
+
+[Unreleased]: https://github.com/YOUR-GITHUB-USER/gx6-remote/compare/HEAD

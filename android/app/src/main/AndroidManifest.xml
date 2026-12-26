@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GX6 Remote — Android controller (v1 skeleton)
+  Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
+
+  Permissions are deliberately minimal: a controller only needs the
+  network. No camera, no microphone, no storage, no accessibility.
+  (Android host mode via MediaProjection is roadmap only and would
+  need its own consent flow + foreground-service declaration.)
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Keep CPU awake only while a session screen is open (FLAG_KEEP_SCREEN_ON
+         handles the display; this covers long file transfers). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application
+        android:label="GX6 Remote"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <!-- usesCleartextTraffic=true is for ws:// LAN-relay development.
+             A release build should set it false and require wss://. -->
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Deep link: gx6remote://connect?device=ID&relay=host
+                 TODO: parse in MainActivity and pass to the controller. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="gx6remote" android:host="connect" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

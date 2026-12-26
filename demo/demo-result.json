@@ -1,0 +1,33 @@
+{
+  "demo": "gx6-remote loopback",
+  "ok": true,
+  "frames_received_before_input": 10,
+  "state_before": {
+    "cursor_x": 0.5,
+    "cursor_y": 0.5,
+    "click_count": 0,
+    "typed_text": "",
+    "last_button": null,
+    "wheel_total": 0
+  },
+  "frames_received_after_input": 3,
+  "state_after": {
+    "cursor_x": 0.25,
+    "cursor_y": 0.35,
+    "click_count": 1,
+    "typed_text": "GX6",
+    "last_button": "left",
+    "wheel_total": 0
+  },
+  "frame_before_bytes": 26096,
+  "frame_after_bytes": 27121,
+  "file_received": true,
+  "clipboard_received": "GX6 clipboard demo",
+  "x11grab": {
+    "attempted": true,
+    "ok": true,
+    "bytes": 12691,
+    "file": "demo/x11-frame.jpg",
+    "note": "Blank Xvfb root window via ffmpeg x11grab -- proves the real X11 capture path, not a real desktop."
+  }
+}

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GX6 Remote — free remote desktop</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background:#0d1220; color:#e8edf8;
+         margin:0; padding:14px; }
+  h1 { font-size:20px; margin:0 0 2px; }
+  .sub { color:#9fb0d0; font-size:13px; margin-bottom:12px; }
+  .warn { background:#4a1414; border:1px solid #c0392b; border-radius:8px;
+          padding:10px 12px; font-size:14px; margin-bottom:12px; }
+  .card { background:#161e33; border:1px solid #2a3860; border-radius:10px;
+          padding:12px; margin-bottom:12px; }
+  label { display:block; font-size:13px; color:#9fb0d0; margin:8px 0 3px; }
+  input, textarea { width:100%; box-sizing:border-box; background:#0d1220;
+    color:#e8edf8; border:1px solid #2a3860; border-radius:6px; padding:9px;
+    font-size:16px; }
+  button { background:#2563eb; color:#fff; border:0; border-radius:7px;
+    padding:10px 14px; font-size:15px; margin:8px 6px 0 0; cursor:pointer; }
+  button.danger { background:#b91c1c; }
+  button.ghost { background:#2a3860; }
+  #screenWrap { background:#000; border-radius:10px; overflow:hidden;
+    touch-action:none; }
+  canvas { width:100%; display:block; }
+  #status { font-size:14px; margin:8px 0; }
+  #log { font-size:12px; color:#9fb0d0; white-space:pre-wrap; max-height:140px;
+    overflow:auto; }
+  .row { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+</style>
+</head>
+<body>
+<h1>GX6 Remote</h1>
+<div class="sub">Free forever. No accounts, no time limits, no paywalls.
+End-to-end encrypted — the relay only forwards ciphertext.
+By GeniusX6 (Adhip Pandey), MIT licence.</div>
+
+<div class="warn"><strong>STOP — anti-scam warning.</strong>
+If someone phoned or messaged you and told you to install GX6 Remote or read
+out a code, this is a scam. Hang up. Real banks, police and tech companies
+never ask for remote access. Only connect if <em>you</em> started this.</div>
+
+<div class="card" id="connectCard">
+  <label>Relay address</label>
+  <input id="relay" autocomplete="off">
+  <label>Device ID (from the host computer)</label>
+  <input id="device" placeholder="GX6-XXXX-XXXX" autocomplete="off">
+  <label>6-digit pairing code</label>
+  <input id="code" inputmode="numeric" maxlength="6" placeholder="123456"
+         autocomplete="one-time-code">
+  <button id="connectBtn">Connect</button>
+  <div id="status">Not connected.</div>
+</div>
+
+<div class="card" id="sessionCard" hidden>
+  <div id="screenWrap"><canvas id="screen" width="960" height="540"
+       tabindex="0"></canvas></div>
+  <div class="row">
+    <button id="kbdBtn" class="ghost">Keyboard: off</button>
+    <button id="privacyBtn" class="ghost">Privacy blank</button>
+    <button id="killBtn" class="danger">Kill session</button>
+    <button id="disconnectBtn" class="ghost">Disconnect</button>
+  </div>
+  <label>Type text to host</label>
+  <div class="row"><input id="typeText" style="flex:1" placeholder="Hello GX6">
+    <button id="typeBtn">Send text</button></div>
+  <label>Clipboard to host</label>
+  <textarea id="clipText" rows="2"></textarea>
+  <button id="clipBtn" class="ghost">Send clipboard</button>
+  <label>Send a file to host inbox</label>
+  <input type="file" id="fileInput">
+  <button id="fileBtn" class="ghost">Upload file</button>
+</div>
+<div id="log"></div>
+
+<script>
+"use strict";
+// GX6-CRYPTO-BEGIN
+/* Pure-JS E2E crypto for GX6 Remote: X25519 (RFC 7748), HKDF-SHA256
+   (RFC 5869), ChaCha20-Poly1305 (RFC 8439). No WebCrypto dependency, so it
+   also works on plain-http LAN relays where crypto.subtle is unavailable.
+   Verified against the Python core with shared test vectors (tests/). */
+const GX6Crypto = (() => {
+  const enc = new TextEncoder();
+  const concat = (...parts) => {
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+    return out;
+  };
+  const b64encode = (bytes) => {
+    let s = ""; for (const b of bytes) s += String.fromCharCode(b);
+    return btoa(s);
+  };
+  const b64decode = (text) => {
+    const s = atob(text), out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  };
+  const randomBytes = (n) => {
+    const out = new Uint8Array(n);
+    if (globalThis.crypto && crypto.getRandomValues) crypto.getRandomValues(out);
+    else for (let i = 0; i < n; i++) out[i] = Math.floor(Math.random() * 256);
+    return out;
+  };
+
+  // ---- SHA-256 (FIPS 180-4) ----
+  const K256 = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  function sha256(msg) {
+    let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const bitLen = msg.length * 8;
+    const padded = new Uint8Array(((msg.length + 9 + 63) >> 6) << 6);
+    padded.set(msg); padded[msg.length] = 0x80;
+    const dv = new DataView(padded.buffer);
+    dv.setUint32(padded.length - 4, bitLen >>> 0);
+    dv.setUint32(padded.length - 8, Math.floor(bitLen / 4294967296));
+    const w = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let off = 0; off < padded.length; off += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i-15],7) ^ rotr(w[i-15],18) ^ (w[i-15] >>> 3);
+        const s1 = rotr(w[i-2],17) ^ rotr(w[i-2],19) ^ (w[i-2] >>> 10);
+        w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+      }
+      let [a,b,c,d,e,f,g,hh] = h;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (hh + S1 + ch + K256[i] + w[i]) >>> 0;
+        const S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        hh=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+      }
+      h = h.map((v, i) => (v + [a,b,c,d,e,f,g,hh][i]) >>> 0);
+    }
+    const out = new Uint8Array(32), odv = new DataView(out.buffer);
+    h.forEach((v, i) => odv.setUint32(i * 4, v));
+    return out;
+  }
+  function hmacSha256(key, msg) {
+    if (key.length > 64) key = sha256(key);
+    const inner = new Uint8Array(64).fill(0x36), outer = new Uint8Array(64).fill(0x5c);
+    key.forEach((b, i) => { inner[i] ^= b; outer[i] ^= b; });
+    return sha256(concat(outer, sha256(concat(inner, msg))));
+  }
+  function hkdfSha256(ikm, salt, info, length) {
+    const prk = hmacSha256(salt && salt.length ? salt : new Uint8Array(32), ikm);
+    let okm = new Uint8Array(0), t = new Uint8Array(0), counter = 1;
+    while (okm.length < length) {
+      t = hmacSha256(prk, concat(t, info, new Uint8Array([counter++])));
+      okm = concat(okm, t);
+    }
+    return okm.slice(0, length);
+  }
+
+  // ---- X25519 (RFC 7748), BigInt Montgomery ladder ----
+  const P = (1n << 255n) - 19n;
+  const bytesToBigIntLE = (bytes) => {
+    let n = 0n;
+    for (let i = bytes.length - 1; i >= 0; i--) n = (n << 8n) | BigInt(bytes[i]);
+    return n;
+  };
+  const bigIntToBytesLE = (n, len) => {
+    const out = new Uint8Array(len);
+    for (let i = 0; i < len; i++) { out[i] = Number(n & 255n); n >>= 8n; }
+    return out;
+  };
+  function x25519(priv, peerPub) {
+    const k = new Uint8Array(priv);
+    k[0] &= 248; k[31] &= 127; k[31] |= 64;
+    const scalar = bytesToBigIntLE(k);
+    const x1 = bytesToBigIntLE(peerPub) & ((1n << 255n) - 1n);
+    let x2 = 1n, z2 = 0n, x3 = x1, z3 = 1n, swap = 0n;
+    const mod = (n) => ((n % P) + P) % P;
+    for (let t = 254; t >= 0; t--) {
+      const kt = (scalar >> BigInt(t)) & 1n;
+      swap ^= kt;
+      if (swap === 1n) { [x2, x3] = [x3, x2]; [z2, z3] = [z3, z2]; }
+      swap = kt;
+      const A = mod(x2 + z2), AA = mod(A * A), B = mod(x2 - z2), BB = mod(B * B);
+      const E = mod(AA - BB), C = mod(x3 + z3), D = mod(x3 - z3);
+      const DA = mod(D * A), CB = mod(C * B);
+      x3 = mod((DA + CB) * (DA + CB));
+      z3 = mod(x1 * mod((DA - CB) * (DA - CB)));
+      x2 = mod(AA * BB);
+      z2 = mod(E * mod(AA + 121665n * E));
+    }
+    if (swap === 1n) { [x2, x3] = [x3, x2]; [z2, z3] = [z3, z2]; }
+    let inv = 1n, base = z2, exp = P - 2n;  // Fermat inversion
+    while (exp > 0n) {
+      if (exp & 1n) inv = mod(inv * base);
+      base = mod(base * base); exp >>= 1n;
+    }
+    const out = bigIntToBytesLE(mod(x2 * inv), 32);
+    if (out.every((b) => b === 0)) throw new Error("bad peer key");
+    return out;
+  }
+  const x25519Public = (priv) => {
+    const base = new Uint8Array(32); base[0] = 9;
+    return x25519(priv, base);
+  };
+
+  // ---- ChaCha20-Poly1305 AEAD (RFC 8439) ----
+  function chachaBlock(key, counter, nonce) {
+    const state = new Uint32Array(16);
+    state.set([0x61707865, 0x3320646e, 0x79622d32, 0x6b206574]);
+    const dv = new DataView(key.buffer, key.byteOffset, 32);
+    for (let i = 0; i < 8; i++) state[4 + i] = dv.getUint32(i * 4, true);
+    state[12] = counter;
+    const ndv = new DataView(nonce.buffer, nonce.byteOffset, 12);
+    for (let i = 0; i < 3; i++) state[13 + i] = ndv.getUint32(i * 4, true);
+    const x = new Uint32Array(state);
+    const rotl = (v, n) => (v << n) | (v >>> (32 - n));
+    const qr = (a, b, c, d) => {
+      x[a] = (x[a] + x[b]) >>> 0; x[d] = rotl(x[d] ^ x[a], 16);
+      x[c] = (x[c] + x[d]) >>> 0; x[b] = rotl(x[b] ^ x[c], 12);
+      x[a] = (x[a] + x[b]) >>> 0; x[d] = rotl(x[d] ^ x[a], 8);
+      x[c] = (x[c] + x[d]) >>> 0; x[b] = rotl(x[b] ^ x[c], 7);
+    };
+    for (let i = 0; i < 10; i++) {
+      qr(0,4,8,12); qr(1,5,9,13); qr(2,6,10,14); qr(3,7,11,15);
+      qr(0,5,10,15); qr(1,6,11,12); qr(2,7,8,13); qr(3,4,9,14);
+    }
+    const out = new Uint8Array(64), odv = new DataView(out.buffer);
+    for (let i = 0; i < 16; i++) odv.setUint32(i * 4, (x[i] + state[i]) >>> 0, true);
+    return out;
+  }
+  function chachaXor(key, counter, nonce, data) {
+    const out = new Uint8Array(data.length);
+    for (let off = 0, i = 0; off < data.length; off += 64, i++) {
+      const block = chachaBlock(key, counter + i, nonce);
+      for (let j = 0; j < 64 && off + j < data.length; j++)
+        out[off + j] = data[off + j] ^ block[j];
+    }
+    return out;
+  }
+  function poly1305(msg, key) {
+    const r = bytesToBigIntLE(key.slice(0, 16)) &
+              0x0ffffffc0ffffffc0ffffffc0fffffffn;
+    const s = bytesToBigIntLE(key.slice(16, 32));
+    const p = (1n << 130n) - 5n;
+    let acc = 0n;
+    for (let i = 0; i < msg.length; i += 16) {
+      const chunk = msg.slice(i, i + 16);
+      const n = bytesToBigIntLE(chunk) + (1n << BigInt(8 * chunk.length));
+      acc = ((acc + n) * r) % p;
+    }
+    return bigIntToBytesLE((acc + s) & ((1n << 128n) - 1n), 16);
+  }
+  const pad16 = (d) => new Uint8Array((16 - (d.length % 16)) % 16);
+  const len64 = (n) => {
+    const out = new Uint8Array(8);
+    new DataView(out.buffer).setUint32(0, n >>> 0, true);
+    return out;
+  };
+  function aeadEncrypt(key, nonce, plaintext, aad) {
+    aad = aad || new Uint8Array(0);
+    const polyKey = chachaBlock(key, 0, nonce).slice(0, 32);
+    const ct = chachaXor(key, 1, nonce, plaintext);
+    const macData = concat(aad, pad16(aad), ct, pad16(ct),
+                           len64(aad.length), len64(ct.length));
+    return concat(ct, poly1305(macData, polyKey));
+  }
+  function aeadDecrypt(key, nonce, ctAndTag, aad) {
+    aad = aad || new Uint8Array(0);
+    if (ctAndTag.length < 16) throw new Error("ciphertext too short");
+    const ct = ctAndTag.slice(0, -16), tag = ctAndTag.slice(-16);
+    const polyKey = chachaBlock(key, 0, nonce).slice(0, 32);
+    const macData = concat(aad, pad16(aad), ct, pad16(ct),
+                           len64(aad.length), len64(ct.length));
+    const expected = poly1305(macData, polyKey);
+    let diff = 0;
+    for (let i = 0; i < 16; i++) diff |= expected[i] ^ tag[i];
+    if (diff !== 0) throw new Error("AEAD authentication failed");
+    return chachaXor(key, 1, nonce, ct);
+  }
+
+  // ---- Session: counter nonces + replay rejection (matches Python) ----
+  class SessionCipher {
+    constructor(key, prefix) {
+      this.key = key; this.prefix = prefix;
+      this.sendCounter = 0n; this.recvLast = -1n;
+    }
+    seal(plaintext, aad) {
+      const counter = this.sendCounter++;
+      const counterBytes = new Uint8Array(8);
+      new DataView(counterBytes.buffer).setBigUint64(0, counter);
+      const nonce = concat(this.prefix, counterBytes);
+      return concat(counterBytes, aeadEncrypt(this.key, nonce, plaintext, aad));
+    }
+    open(blob, aad) {
+      if (blob.length < 24) throw new Error("sealed message too short");
+      const counterBytes = blob.slice(0, 8);
+      const counter = new DataView(counterBytes.buffer,
+        counterBytes.byteOffset).getBigUint64(0);
+      if (counter <= this.recvLast) throw new Error("replayed counter");
+      const nonce = concat(this.prefix, counterBytes);
+      const pt = aeadDecrypt(this.key, nonce, blob.slice(8), aad);
+      this.recvLast = counter;
+      return pt;
+    }
+  }
+  function deriveSession(shared, hostPub, controllerPub, role) {
+    const salt = sha256(concat(enc.encode("GX6-Remote-v1"), hostPub, controllerPub));
+    const okm = hkdfSha256(shared, salt, enc.encode("gx6-remote-v1 session keys"), 72);
+    const c2h = new SessionCipher(okm.slice(0, 32), okm.slice(32, 36));
+    const h2c = new SessionCipher(okm.slice(36, 68), okm.slice(68, 72));
+    return role === "host" ? [h2c, c2h] : [c2h, h2c];
+  }
+  return { concat, b64encode, b64decode, randomBytes, sha256, hkdfSha256,
+           x25519, x25519Public, aeadEncrypt, aeadDecrypt,
+           SessionCipher, deriveSession };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = GX6Crypto;
+// GX6-CRYPTO-END
+
+// ------------------------------------------------------------ controller UI
+const $ = (id) => document.getElementById(id);
+const log = (msg) => { $("log").textContent += msg + "\n"; };
+const setStatus = (msg) => { $("status").textContent = msg; };
+$("relay").value = (location.protocol === "https:" ? "wss://" : "ws://") +
+                   location.host;
+
+let ws = null, sendCipher = null, recvCipher = null, sessionId = null;
+let keyboardOn = false, privacyOn = false;
+const privKey = GX6Crypto.randomBytes(32);
+const pubKey = GX6Crypto.x25519Public(privKey);
+
+function encodeMessage(header, payload) {
+  const head = new TextEncoder().encode(JSON.stringify({ ...header, v: 1 }));
+  const out = new Uint8Array(4 + head.length + (payload ? payload.length : 0));
+  new DataView(out.buffer).setUint32(0, head.length);
+  out.set(head, 4);
+  if (payload) out.set(payload, 4 + head.length);
+  return out;
+}
+function decodeMessage(data) {
+  const headLen = new DataView(data.buffer, data.byteOffset).getUint32(0);
+  const header = JSON.parse(new TextDecoder().decode(data.slice(4, 4 + headLen)));
+  return [header, data.slice(4 + headLen)];
+}
+function sendEncrypted(header, payload) {
+  if (!ws || !sendCipher) return;
+  const blob = sendCipher.seal(encodeMessage(header, payload),
+                               new TextEncoder().encode(sessionId));
+  ws.send(blob);
+}
+const sendInput = (event) => sendEncrypted({ type: "input", event });
+
+$("connectBtn").onclick = () => {
+  const relay = $("relay").value.trim().replace(/\/$/, "");
+  const device = $("device").value.trim();
+  const code = $("code").value.trim();
+  if (!device || code.length !== 6) { setStatus("Enter device ID and 6-digit code."); return; }
+  setStatus("Connecting…");
+  ws = new WebSocket(`${relay}/ws?role=controller&device=${encodeURIComponent(device)}`);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => ws.send(JSON.stringify({
+    type: "request_session", pairing_code: code,
+    controller_pubkey: GX6Crypto.b64encode(pubKey),
+    controller_id: navigator.userAgent.slice(0, 60),
+  }));
+  ws.onmessage = async (ev) => {
+    if (typeof ev.data === "string") {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "waiting_approval") {
+        setStatus("Waiting for host approval (cooling-off " +
+                  msg.cooling_off_seconds + "s). " + msg.anti_scam);
+      } else if (msg.type === "session_established") {
+        const hostPub = GX6Crypto.b64decode(msg.host_pubkey);
+        const shared = GX6Crypto.x25519(privKey, hostPub);
+        [sendCipher, recvCipher] = GX6Crypto.deriveSession(
+          shared, hostPub, pubKey, "controller");
+        sessionId = msg.session_id;
+        $("sessionCard").hidden = false;
+        setStatus("Connected — end-to-end encrypted. Relay sees only ciphertext.");
+        sendEncrypted({ type: "hello", controller_id: "web" });
+      } else if (msg.type === "session_closed" || msg.type === "error" ||
+                 msg.type === "session_rejected") {
+        setStatus("Session ended: " + (msg.reason || msg.error || ""));
+        $("sessionCard").hidden = true;
+      }
+      log(ev.data.slice(0, 200));
+      return;
+    }
+    try {
+      const plain = recvCipher.open(new Uint8Array(ev.data),
+                                    new TextEncoder().encode(sessionId));
+      const [header, payload] = decodeMessage(plain);
+      if (header.type === "frame") drawFrame(payload);
+      else if (header.type === "file_done") log("Host saved file: " + header.name);
+      else log("Host: " + JSON.stringify(header));
+    } catch (err) { log("Decrypt error: " + err.message); }
+  };
+  ws.onclose = () => setStatus("Disconnected.");
+  ws.onerror = () => setStatus("Connection error (is the relay running?).");
+};
+
+let lastObjectUrl = null;
+function drawFrame(jpegBytes) {
+  const blob = new Blob([jpegBytes], { type: "image/jpeg" });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => {
+    const canvas = $("screen");
+    if (canvas.width !== img.width) { canvas.width = img.width; canvas.height = img.height; }
+    canvas.getContext("2d").drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+
+// Mouse + touch input (normalised coordinates)
+const canvas = $("screen");
+const pos = (ev) => {
+  const r = canvas.getBoundingClientRect();
+  const p = ev.touches ? ev.touches[0] : ev;
+  return { x: Math.min(1, Math.max(0, (p.clientX - r.left) / r.width)),
+           y: Math.min(1, Math.max(0, (p.clientY - r.top) / r.height)) };
+};
+let lastMove = 0;
+canvas.addEventListener("mousemove", (ev) => {
+  const now = performance.now();
+  if (now - lastMove < 33) return;
+  lastMove = now;
+  sendInput({ kind: "mouse_move", ...pos(ev) });
+});
+for (const [name, down] of [["mousedown", true], ["mouseup", false]]) {
+  canvas.addEventListener(name, (ev) => {
+    ev.preventDefault(); canvas.focus();
+    sendInput({ kind: "mouse_button",
+      button: ["left", "middle", "right"][ev.button] || "left",
+      down, ...pos(ev) });
+  });
+}
+canvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
+canvas.addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  sendInput({ kind: "wheel", dx: Math.sign(ev.deltaX), dy: Math.sign(ev.deltaY) });
+}, { passive: false });
+for (const [name, phase] of [["touchstart", "start"], ["touchmove", "move"],
+                             ["touchend", "end"]]) {
+  canvas.addEventListener(name, (ev) => {
+    ev.preventDefault();
+    const p = phase === "end" ? lastTouch : pos(ev);
+    if (phase !== "end") lastTouch = p;
+    sendInput({ kind: "touch", phase, ...p });
+  }, { passive: false });
+}
+let lastTouch = { x: 0.5, y: 0.5 };
+
+// Keyboard input
+$("kbdBtn").onclick = () => {
+  keyboardOn = !keyboardOn;
+  $("kbdBtn").textContent = "Keyboard: " + (keyboardOn ? "on" : "off");
+  if (keyboardOn) canvas.focus();
+};
+for (const [name, down] of [["keydown", true], ["keyup", false]]) {
+  canvas.addEventListener(name, (ev) => {
+    if (!keyboardOn) return;
+    ev.preventDefault();
+    sendInput({ kind: "key", code: ev.code, down,
+                text: down && ev.key.length === 1 ? ev.key : "" });
+  });
+}
+$("typeBtn").onclick = () => {
+  sendInput({ kind: "text", text: $("typeText").value });
+  $("typeText").value = "";
+};
+$("clipBtn").onclick = () =>
+  sendEncrypted({ type: "clipboard", text: $("clipText").value });
+$("privacyBtn").onclick = () => {
+  privacyOn = !privacyOn;
+  sendEncrypted({ type: "privacy", blank: privacyOn });
+  $("privacyBtn").textContent = privacyOn ? "Show screen" : "Privacy blank";
+};
+$("killBtn").onclick = () => { sendEncrypted({ type: "kill" }); log("Kill sent."); };
+$("disconnectBtn").onclick = () => { if (ws) ws.close(); };
+$("fileBtn").onclick = async () => {
+  const file = $("fileInput").files[0];
+  if (!file) { log("Choose a file first."); return; }
+  const data = new Uint8Array(await file.arrayBuffer());
+  const digest = [...GX6Crypto.sha256(data)]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+  const chunkSize = 256 * 1024;
+  const total = Math.max(1, Math.ceil(data.length / chunkSize));
+  const transferId = [...GX6Crypto.randomBytes(8)]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+  for (let i = 0; i < total; i++) {
+    sendEncrypted({ type: "file_chunk", transfer_id: transferId,
+      name: file.name, index: i, total, size: data.length, sha256: digest },
+      data.slice(i * chunkSize, (i + 1) * chunkSize));
+  }
+  log(`Sent ${file.name} (${data.length} bytes, ${total} chunks).`);
+};
+</script>
+</body>
+</html>

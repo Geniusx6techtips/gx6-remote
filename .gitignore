@@ -1,0 +1,100 @@
+# GX6 Remote — .gitignore
+# Created by GeniusX6 (Adhip Pandey)
+
+# --- Secrets: never commit keys, tokens, or local config with credentials ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.keystore
+*.jks
+credentials*
+secrets*
+
+# --- GX6 Remote local state ---
+# Device identity keys, pairing data, audit logs, and local config must
+# never be committed: they identify/control real machines.
+.gx6-remote/
+gx6-remote-data/
+*.audit.log
+audit*.log
+paired-hosts*.json
+identity*.json
+
+# --- Build output: Rust ---
+/target/
+**/target/
+Cargo.lock.orig
+
+# --- Build output: Go ---
+/bin/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# --- Build output: Node / web controller ---
+node_modules/
+dist/
+build/
+.next/
+.cache/
+
+# --- Build output: Python tooling ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# --- Build output: Android / Gradle ---
+.gradle/
+local.properties
+*.apk
+*.aab
+captures/
+
+# --- Build output: Windows / Visual Studio ---
+.vs/
+*.user
+*.suo
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# --- Packages / installers ---
+*.deb
+*.rpm
+*.msi
+*.dmg
+*.AppImage
+*.tar.gz
+*.zip
+
+# --- Logs and temporary files ---
+*.log
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Editor / IDE ---
+.idea/
+.vscode/
+*.code-workspace
+.fleet/
+
+# --- Test / coverage artifacts ---
+coverage/
+*.profraw
+lcov.info

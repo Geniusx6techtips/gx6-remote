@@ -9,13 +9,19 @@
 # it also produces the release-signed APK users should install.
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${ANDROID_SDK_ROOT:?set ANDROID_SDK_ROOT}"
+# Default to the shared workspace toolchains when env is not set, so a
+# plain ./build-apk.sh works in this workspace; env always wins.
+TOOLCHAINS="$(cd ../.. 2>/dev/null && pwd)/.toolchains"
+: "${ANDROID_SDK_ROOT:=$TOOLCHAINS/android-sdk}"
+: "${JAVA_HOME:=$TOOLCHAINS/jdk-17.0.21.1+2}"
+: "${KOTLINC:=$TOOLCHAINS/kotlinc/bin/kotlinc}"
+export ANDROID_SDK_ROOT JAVA_HOME KOTLINC
 # d8/apksigner/keytool need java on PATH; honour JAVA_HOME when given.
 if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
   PATH="$JAVA_HOME/bin:$PATH"; export PATH
 fi
-VERSION_CODE=6
-VERSION_NAME="1.5"
+VERSION_CODE=7
+VERSION_NAME="1.6"
 BT="$ANDROID_SDK_ROOT/build-tools/34.0.0"
 ANDROID_JAR="$ANDROID_SDK_ROOT/platforms/android-34/android.jar"
 KOTLINC="${KOTLINC:-kotlinc}"

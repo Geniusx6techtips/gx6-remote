@@ -7,7 +7,7 @@
 #   packaging/build-deb.sh [SRC_DIR] [OUT_DIR]
 #     SRC_DIR  repo checkout to package   (default: repo root)
 #     OUT_DIR  where the .deb lands       (default: packaging/dist)
-#   GX6_VERSION=1.0.0 packaging/build-deb.sh
+#   GX6_VERSION=1.6.0 packaging/build-deb.sh
 #
 # Needs dpkg-deb (package: dpkg). No root required to BUILD the .deb;
 # installing it (sudo apt install ./gx6-remote_*.deb) is the user's call.
@@ -17,7 +17,7 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 SRC_DIR="${1:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}"
 OUT_DIR="${2:-$SCRIPT_DIR/dist}"
-VERSION="${GX6_VERSION:-1.0.0}"
+VERSION="${GX6_VERSION:-1.6.0}"
 ARCH="${GX6_ARCH:-all}"   # pure Python + web controller: architecture-free
 PKG="gx6-remote"
 

@@ -1,4 +1,4 @@
-// GX6 Remote — Android controller (polished native app, v1.5 UI)
+// GX6 Remote — Android controller (polished native app, v1.6: in-app updater)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 // Completely free and unlimited. No account, no tiers, no session cap.
 //
@@ -9,6 +9,7 @@
 package com.geniusx6.gx6remote
 
 import android.app.Activity
+import android.content.ClipData
 import android.app.AlertDialog
 import android.content.ClipboardManager
 import android.content.Context
@@ -26,6 +27,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
@@ -63,6 +65,13 @@ import com.geniusx6.gx6remote.input.TextOp
 import com.geniusx6.gx6remote.device.DeviceFacts
 import com.geniusx6.gx6remote.device.DeviceProfiler
 import com.geniusx6.gx6remote.device.LayoutProfile
+import com.geniusx6.gx6remote.update.ApkProvider
+import com.geniusx6.gx6remote.update.ReleaseInfo
+import com.geniusx6.gx6remote.update.UpdateCheck
+import com.geniusx6.gx6remote.update.UpdateLogic
+import com.geniusx6.gx6remote.update.Updater
+import java.io.File
+import java.util.concurrent.Executors
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -111,6 +120,18 @@ class MainActivity : Activity(), GxSession.Listener {
     private var keyboardBtn: Button? = null
     private var floatKeyboardBtn: ImageButton? = null
     private var modeBtn: Button? = null
+
+    // v1.6 in-app updater state. Checks/downloads run on their own
+    // thread and NEVER interrupt a remote session: a prompt found
+    // while connected/connecting is held until back on the connect
+    // screen (pendingUpdatePrompt).
+    private val updateIo = Executors.newSingleThreadExecutor()
+    private var updateBusy = false
+    private var updateDialogShowing = false
+    private var pendingUpdatePrompt: ReleaseInfo? = null
+    private var pendingInstallFile: File? = null
+    private var awaitingInstallPermission = false
+    @Volatile private var downloadCancelled = false
     private var privacyBtn: Button? = null
 
     /** Scan this phone: model, screen px/dpi/aspect, refresh, foldable hinge. */
@@ -278,6 +299,30 @@ class MainActivity : Activity(), GxSession.Listener {
         intent?.data?.let { uri ->
             uri.getQueryParameter("device")?.let { deviceField.setText(it) }
             uri.getQueryParameter("relay")?.let { relayField.setText(it) }
+        }
+        // v1.6 updater: throttled background check shortly after
+        // launch. Silent unless a newer version exists, and the
+        // prompt never appears over a session (see showUpdatePrompt).
+        handler.postDelayed({ backgroundUpdateCheck() }, 2_500)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from Android Settings after allowing installs: resume
+        // straight to the installer with the already-downloaded APK.
+        val file = pendingInstallFile
+        if (awaitingInstallPermission && file != null) {
+            awaitingInstallPermission = false
+            if (canInstallPackages()) {
+                pendingInstallFile = null
+                toast("Opening Android's installer — tap Install to finish updating.")
+                launchInstaller(file)
+            } else {
+                toast("Install not allowed yet, so the update was not installed. " +
+                    "Tap Check for updates in Help to try again.")
+            }
+        } else if (pendingUpdatePrompt != null) {
+            maybeShowPendingUpdate()
         }
     }
 
@@ -533,7 +578,7 @@ class MainActivity : Activity(), GxSession.Listener {
         footer.addView(label("Created by GeniusX6 (Adhip Pandey)",
             Gx.Type.caption, Gx.Color.textSecondary, bold = true)
             .apply { gravity = Gravity.CENTER })
-        footer.addView(label("GX6 Remote v1.5 · youtube.com/@geniusx6 · MIT licence",
+        footer.addView(label("GX6 Remote v${currentVersion()} · youtube.com/@geniusx6 · MIT licence",
             Gx.Type.caption, Gx.Color.textMuted).apply {
             gravity = Gravity.CENTER; layoutParams = lp(top = Gx.Space.xs) })
         root.addView(footer); sections.add(footer)
@@ -543,6 +588,9 @@ class MainActivity : Activity(), GxSession.Listener {
             v.fadeSlideIn(i * Gx.Motion.stagger) }
         pendingBanner?.let { (msg, kind) -> showBanner(msg, kind) }
         pendingBanner = null
+        // An update found during a session prompts only now, back on
+        // the connect screen — never over the remote desktop.
+        maybeShowPendingUpdate()
         if (connecting) setConnectingUi(true)
     }
 
@@ -1367,7 +1415,9 @@ class MainActivity : Activity(), GxSession.Listener {
                          positive: String = "Got it",
                          positiveColor: Int = Gx.Color.brandGreenBright,
                          negative: String? = null,
-                         onPositive: (() -> Unit)? = null) {
+                         onPositive: (() -> Unit)? = null,
+                         onNegative: (() -> Unit)? = null,
+                         onDismiss: (() -> Unit)? = null) {
         val titleView = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(Gx.Space.xl), dp(Gx.Space.xl), dp(Gx.Space.xl), 0)
@@ -1393,7 +1443,9 @@ class MainActivity : Activity(), GxSession.Listener {
             .setCustomTitle(titleView)
             .setView(content)
             .setPositiveButton(positive) { _, _ -> onPositive?.invoke() }
-            .apply { if (negative != null) setNegativeButton(negative, null) }
+            .apply { if (negative != null) setNegativeButton(negative) { _, _ ->
+                onNegative?.invoke() } }
+            .apply { if (onDismiss != null) setOnDismissListener { onDismiss() } }
             .create()
         dialog.show()
         dialog.window?.apply {
@@ -1455,6 +1507,11 @@ class MainActivity : Activity(), GxSession.Listener {
             showOutsideHelp() })
         body.addView(helpRow(R.drawable.ic_key, "How pairing works",
             "Device ID, 6-digit code and host approval") { showPairingHelp() })
+        body.addView(helpRow(R.drawable.ic_bolt, "Check for updates",
+            "You have GX6 Remote v${currentVersion()} — check GitHub Releases") {
+            manualUpdateCheck() })
+        body.addView(helpRow(R.drawable.ic_clock, "What's new",
+            "Changelog for this and recent versions") { showWhatsNew() })
         body.addView(helpRow(R.drawable.ic_info, "About GX6 Remote",
             "Version, credit and the free-forever promise") { showAbout() })
         gxDialog("Help", R.drawable.ic_help, dialogScroll(body), positive = "Close")
@@ -1511,7 +1568,7 @@ class MainActivity : Activity(), GxSession.Listener {
             setImageResource(R.drawable.ic_launcher_512)
             contentDescription = "GX6 Remote logo"
             layoutParams = LinearLayout.LayoutParams(dp(84), dp(84)) })
-        body.addView(label("GX6 Remote v1.5", Gx.Type.title,
+        body.addView(label("GX6 Remote v${currentVersion()}", Gx.Type.title,
             Gx.Color.textPrimary, bold = true).apply {
             gravity = Gravity.CENTER; layoutParams = lp(top = Gx.Space.md) })
         body.addView(label("Created by GeniusX6 (Adhip Pandey)",
@@ -1525,7 +1582,306 @@ class MainActivity : Activity(), GxSession.Listener {
             Gx.Type.bodySmall, Gx.Color.textSecondary).apply {
             gravity = Gravity.CENTER; setLineSpacing(0f, 1.4f)
             layoutParams = lp(top = Gx.Space.lg) })
+        body.addView(gxButton("Check for updates", BtnStyle.PRIMARY,
+            R.drawable.ic_bolt) { manualUpdateCheck() }
+            .apply { layoutParams = lp(top = Gx.Space.lg) })
+        body.addView(gxButton("What's new / changelog", BtnStyle.SECONDARY,
+            R.drawable.ic_clock) { showWhatsNew() }
+            .apply { layoutParams = lp(top = Gx.Space.sm) })
         gxDialog("About", R.drawable.ic_info, dialogScroll(body), positive = "Close")
+    }
+
+
+    // ------------------------------------------------- in-app updater (v1.6)
+    // Same pattern as GX6 Find: background check on launch (throttled,
+    // silent), manual check in Help/About, prompt shows the new
+    // version + changelog summary from the GitHub release notes,
+    // Download & install / Later. Only the gx6-remote*.apk asset is
+    // ever offered (releases also carry .deb/.exe/.ps1 assets).
+    // CRITICAL: never blocks or interrupts a remote session — prompts
+    // found while connecting/connected are held until disconnect.
+
+    private fun currentVersion(): String = try {
+        @Suppress("DEPRECATION")
+        packageManager.getPackageInfo(packageName, 0).versionName
+            ?.takeIf { it.isNotBlank() } ?: FALLBACK_VERSION
+    } catch (_: Exception) { FALLBACK_VERSION }
+
+    private fun updatePrefs() = getSharedPreferences("gx6", MODE_PRIVATE)
+
+    private fun backgroundUpdateCheck() {
+        if (updateBusy || updateDialogShowing) return
+        val now = System.currentTimeMillis()
+        if (now - updatePrefs().getLong("last_update_check_ms", 0L) <
+            UPDATE_CHECK_INTERVAL_MS) return
+        updateBusy = true
+        updateIo.execute {
+            val result = Updater.checkLatest(currentVersion())
+            handler.post {
+                updateBusy = false
+                if (isFinishing || isDestroyed) return@post
+                when (result) {
+                    is UpdateCheck.Ok -> {
+                        updatePrefs().edit()
+                            .putLong("last_update_check_ms", System.currentTimeMillis())
+                            .apply()
+                        val release = result.release
+                        if (UpdateLogic.isNewer(release.version, currentVersion()) &&
+                            release.apk != null &&
+                            release.version != updatePrefs()
+                                .getString("dismissed_update_version", "")
+                        ) showUpdatePrompt(release) // held if in a session
+                    }
+                    is UpdateCheck.Err -> {
+                        // Silent in the background; rate-limiting still
+                        // stamps the throttle so we back off properly.
+                        if (result.rateLimited) updatePrefs().edit()
+                            .putLong("last_update_check_ms", System.currentTimeMillis())
+                            .apply()
+                    }
+                }
+            }
+        }
+    }
+
+    /** Manual check from Help/About: bypasses throttle + Later dismissal. */
+    private fun manualUpdateCheck() {
+        if (updateBusy) { toast("Already checking for updates…"); return }
+        updateBusy = true
+        toast("Checking for updates…")
+        updateIo.execute {
+            val result = Updater.checkLatest(currentVersion())
+            handler.post {
+                updateBusy = false
+                if (isFinishing || isDestroyed) return@post
+                when (result) {
+                    is UpdateCheck.Ok -> {
+                        updatePrefs().edit()
+                            .putLong("last_update_check_ms", System.currentTimeMillis())
+                            .apply()
+                        val release = result.release
+                        when {
+                            !UpdateLogic.isNewer(release.version, currentVersion()) ->
+                                infoDialog("You're up to date",
+                                    "GX6 Remote v${currentVersion()} is the " +
+                                    "latest version.")
+                            release.apk == null -> infoDialog(
+                                "Update found, APK not attached yet",
+                                "GX6 Remote ${release.version} is out, but no " +
+                                "Android APK (gx6-remote-v${release.version}" +
+                                "-release.apk) was attached to the release yet. " +
+                                "Try again later, or open GitHub Releases.",
+                                openReleases = true)
+                            else -> showUpdatePrompt(release)
+                        }
+                    }
+                    is UpdateCheck.Err -> {
+                        if (result.rateLimited) updatePrefs().edit()
+                            .putLong("last_update_check_ms", System.currentTimeMillis())
+                            .apply()
+                        infoDialog("Couldn't check for updates", result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun infoDialog(title: String, message: String,
+                           openReleases: Boolean = false) {
+        if (isFinishing || isDestroyed) return
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(label(message, Gx.Type.body, Gx.Color.textSecondary)
+            .apply { setLineSpacing(0f, 1.4f) })
+        if (openReleases) body.addView(
+            gxButton("Open GitHub Releases", BtnStyle.SECONDARY,
+                R.drawable.ic_globe) { openUrl(Updater.RELEASES_PAGE) }
+                .apply { layoutParams = lp(top = Gx.Space.lg) })
+        gxDialog(title, R.drawable.ic_info, dialogScroll(body), positive = "Close")
+    }
+
+    private fun openUrl(url: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        catch (_: Exception) { toast("Couldn't open $url") }
+    }
+
+    private fun maybeShowPendingUpdate() {
+        val release = pendingUpdatePrompt ?: return
+        if (inSession || session != null || connecting) return
+        pendingUpdatePrompt = null
+        handler.postDelayed({ showUpdatePrompt(release) }, 600)
+    }
+
+    private fun showUpdatePrompt(release: ReleaseInfo) {
+        if (isFinishing || isDestroyed || updateDialogShowing || updateBusy) return
+        // Never interrupt a remote session (or a connection attempt).
+        if (inSession || session != null || connecting) {
+            pendingUpdatePrompt = release
+            return
+        }
+        val notes = UpdateLogic.notesSummary(release.notes)
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(label(
+            "You have GX6 Remote v${currentVersion()}. " +
+            "Version ${release.version} is available.",
+            Gx.Type.body, Gx.Color.textPrimary, bold = true)
+            .apply { setLineSpacing(0f, 1.4f) })
+        if (notes.isNotBlank()) body.addView(
+            label(notes, Gx.Type.bodySmall, Gx.Color.textSecondary).apply {
+                setLineSpacing(0f, 1.4f); layoutParams = lp(top = Gx.Space.md) })
+        body.addView(label(
+            "The update downloads inside the app, then Android asks you " +
+            "to tap Install once — sideloaded apps can't install silently. " +
+            "Your pairing and settings stay as they are.",
+            Gx.Type.bodySmall, Gx.Color.textMuted).apply {
+            setLineSpacing(0f, 1.4f); layoutParams = lp(top = Gx.Space.md) })
+        updateDialogShowing = true
+        gxDialog("Update available — GX6 Remote ${release.version}",
+            R.drawable.ic_bolt, dialogScroll(body),
+            positive = "Download & install", negative = "Later",
+            onPositive = { downloadAndInstall(release) },
+            onNegative = {
+                updatePrefs().edit()
+                    .putString("dismissed_update_version", release.version).apply()
+                toast("GX6 Remote ${release.version} is available whenever " +
+                    "you're ready — Help → Check for updates.")
+            },
+            onDismiss = { updateDialogShowing = false })
+    }
+
+    private fun downloadAndInstall(release: ReleaseInfo) {
+        val asset = release.apk ?: return
+        if (updateBusy) return
+        updateBusy = true
+        downloadCancelled = false
+        val bar = ProgressBar(this, null,
+            android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100; progress = 0
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(8))
+        }
+        val pctLabel = label("Starting download…", Gx.Type.bodySmall,
+            Gx.Color.textSecondary).apply { layoutParams = lp(top = Gx.Space.md) }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(Gx.Space.xl), dp(Gx.Space.lg),
+                dp(Gx.Space.xl), dp(Gx.Space.sm))
+            addView(bar); addView(pctLabel)
+        }
+        val dialog = AlertDialog.Builder(this, R.style.Theme_GX6_Dialog)
+            .setTitle("Downloading GX6 Remote ${release.version}")
+            .setView(box)
+            .setCancelable(false)
+            .setNegativeButton("Cancel") { _, _ -> downloadCancelled = true }
+            .create()
+        dialog.show()
+        // Basename only, whatever the release asset is called.
+        val safeName = asset.name.substringAfterLast('/').substringAfterLast('\\')
+            .ifBlank { "gx6-remote-v${release.version}-release.apk" }
+        val dest = File(File(cacheDir, "updates"), safeName)
+        updateIo.execute {
+            val file = Updater.downloadApk(
+                asset, dest,
+                isCancelled = { downloadCancelled },
+                onProgress = { pct -> handler.post {
+                    if (pct < 0) {
+                        bar.isIndeterminate = true
+                        pctLabel.text = "Downloading…"
+                    } else {
+                        bar.isIndeterminate = false
+                        bar.progress = pct
+                        pctLabel.text = "Downloading… $pct%"
+                    }
+                } })
+            handler.post {
+                try { dialog.dismiss() } catch (_: Exception) { }
+                updateBusy = false
+                if (isFinishing || isDestroyed) return@post
+                when {
+                    downloadCancelled -> toast(
+                        "Download cancelled. You're still on GX6 Remote " +
+                        "v${currentVersion()} — Help → Check for updates any time.")
+                    file == null -> infoDialog("Update download didn't finish",
+                        "Check your internet connection and tap Check for " +
+                        "updates to try again. Nothing was installed.")
+                    canInstallPackages() -> {
+                        toast("Downloaded GX6 Remote ${release.version}. " +
+                            "Android's installer is open — tap Install.")
+                        launchInstaller(file)
+                    }
+                    else -> {
+                        pendingInstallFile = file
+                        showInstallPermissionDialog(release)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun canInstallPackages(): Boolean =
+        if (Build.VERSION.SDK_INT >= 26) packageManager.canRequestPackageInstalls()
+        else true
+
+    private fun showInstallPermissionDialog(release: ReleaseInfo) {
+        if (isFinishing || isDestroyed) return
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(label(
+            "GX6 Remote ${release.version} is downloaded and ready. Android " +
+            "doesn't let apps installed outside Google Play update " +
+            "themselves until you allow it once:\n\n" +
+            "On the next screen, turn on “Allow from this source” for " +
+            "GX6 Remote, then come back — the install continues where it " +
+            "left off. You can turn it off again any time in Android Settings.",
+            Gx.Type.body, Gx.Color.textSecondary).apply {
+            setLineSpacing(0f, 1.4f) })
+        gxDialog("One Android OK needed", R.drawable.ic_shield,
+            dialogScroll(body), positive = "Open Settings", negative = "Not now",
+            onPositive = {
+                awaitingInstallPermission = true
+                try {
+                    startActivity(Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")))
+                } catch (_: Exception) {
+                    awaitingInstallPermission = false
+                    infoDialog("Couldn't open Android Settings",
+                        "Open Settings → Apps → GX6 Remote → Install " +
+                        "unknown apps, allow it, then tap Check for " +
+                        "updates again.")
+                }
+            },
+            onNegative = {
+                toast("Update downloaded but not installed. " +
+                    "Help → Check for updates when you're ready.")
+            })
+    }
+
+    private fun launchInstaller(file: File) {
+        try {
+            val uri = ApkProvider.uriFor(file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                clipData = ClipData.newRawUri("GX6 Remote update", uri)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            infoDialog("Couldn't open Android's installer",
+                "You can download the update yourself from GitHub " +
+                "Releases instead.", openReleases = true)
+        }
+    }
+
+    /** Bundled changelog (What's new) + link to full GitHub releases. */
+    private fun showWhatsNew() {
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(label(BUNDLED_CHANGELOG, Gx.Type.bodySmall,
+            Gx.Color.textSecondary).apply { setLineSpacing(0f, 1.45f) })
+        body.addView(gxButton("Full changelog on GitHub", BtnStyle.SECONDARY,
+            R.drawable.ic_globe) {
+            openUrl("https://github.com/Geniusx6techtips/gx6-remote/releases") }
+            .apply { layoutParams = lp(top = Gx.Space.lg) })
+        gxDialog("What's new", R.drawable.ic_clock, dialogScroll(body),
+            positive = "Close")
     }
 
     private fun showOutsideHelp() {
@@ -1700,7 +2056,35 @@ class MainActivity : Activity(), GxSession.Listener {
         }
     }
 
-    override fun onDestroy() { session?.close(); stopStats(); super.onDestroy() }
+    override fun onDestroy() { session?.close(); stopStats(); updateIo.shutdownNow(); super.onDestroy() }
+    private companion object {
+        // Keep in step with versionName in android/build-apk.sh and
+        // android/app/build.gradle.kts (only used if PackageManager fails).
+        const val FALLBACK_VERSION = "1.6"
+        const val UPDATE_CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000 // 6 hours
+        const val BUNDLED_CHANGELOG =
+            "GX6 Remote 1.6\n" +
+            "• In-app updater: the app checks GitHub Releases in the " +
+            "background (at most every 6 hours, never during a remote " +
+            "session) and offers Download & install / Later with the " +
+            "changelog. Manual check: Help → Check for updates.\n" +
+            "• What's new / changelog in Help and About.\n" +
+            "• PC host/CLI: throttled update notice + gx6-remote " +
+            "check-update (notify + link only, never silent install).\n\n" +
+            "GX6 Remote 1.5\n" +
+            "• Professional GX design-token UI: polished connect screen, " +
+            "glass session HUD, stats chips, slide-up panels, 48dp " +
+            "touch targets, AA contrast.\n\n" +
+            "GX6 Remote 1.4\n" +
+            "• Typing accuracy fixed (passwords/code exact), release-" +
+            "signed APK.\n\n" +
+            "GX6 Remote 1.3\n" +
+            "• Native phone keyboard, live typing on the PC — no text " +
+            "box, no Send button.\n\n" +
+            "Completely free and unlimited at every version. " +
+            "Created by GeniusX6 (Adhip Pandey)."
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         when {

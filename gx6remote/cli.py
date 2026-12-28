@@ -1,4 +1,4 @@
-"""gx6-remote command line: relay | host | pair | status.
+"""gx6-remote command line: relay | host | pair | status | check-update.
 
 Credit: GeniusX6 (Adhip Pandey). MIT licence.
 """
@@ -13,7 +13,9 @@ import urllib.request
 from . import protocol as proto
 from .audit import verify as verify_audit
 from .host import HostAgent
+from . import __version__
 from .relay import Relay
+from .updates import check_update_manual, maybe_notify_in_background
 
 DEFAULT_HOME = os.path.expanduser("~/GX6-Remote")
 
@@ -23,6 +25,9 @@ def main(argv=None) -> int:
         prog="gx6-remote",
         description="GX6 Remote: free, unlimited remote desktop. "
                     "No accounts, no time limits. By GeniusX6 (Adhip Pandey).")
+    parser.add_argument("--version", action="version",
+                        version=f"GX6 Remote {__version__} "
+                                "(GeniusX6 (Adhip Pandey))")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("relay", help="run the relay + web controller")
@@ -59,7 +64,14 @@ def main(argv=None) -> int:
     p.add_argument("--relay", default="http://127.0.0.1:8765")
     p.add_argument("--audit", default=None, help="verify this audit JSONL chain")
 
+    sub.add_parser("check-update",
+                   help="check GitHub Releases for a newer GX6 Remote "
+                        "(notify + link only; never installs silently)")
+
     args = parser.parse_args(argv)
+
+    if args.command == "check-update":
+        return check_update_manual()
 
     if args.command == "pair":
         device = args.device or proto.generate_device_id()
@@ -88,6 +100,7 @@ def main(argv=None) -> int:
         return 0
 
     if args.command == "relay":
+        maybe_notify_in_background(DEFAULT_HOME)
         relay = Relay(args.host, args.port, audit_path=args.audit,
                       cooling_off=args.cooling_off).start()
         print(f"GX6 Remote relay on http://{args.host}:{relay.port}/")
@@ -100,6 +113,7 @@ def main(argv=None) -> int:
         return 0
 
     if args.command == "host":
+        maybe_notify_in_background(DEFAULT_HOME)
         agent = HostAgent(
             relay_url=args.relay, device_id=args.device,
             pairing_code=args.code, demo=args.demo,

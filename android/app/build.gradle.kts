@@ -13,8 +13,8 @@ android {
         applicationId = "com.geniusx6.gx6remote"
         minSdk = 26          // Android 8.0+ (WebView + TLS 1.2 baseline)
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
     }
 
     buildTypes {

@@ -81,11 +81,11 @@ anything else is skeleton or roadmap, not a promise.
 | Anti-scam banner, kill switch, cooling-off | Core safety UX | **Verified** in tests/demo |
 | Audit log (tamper-evident hash chain) | Local, on the host + relay | **Verified** incl. tamper detection |
 | Windows host | Skeleton only | **Skeleton / roadmap — not usable yet** |
-| Android controller | Native Kotlin app v1.5, release-signed APK (polished GX design-token UI, native phone keyboard with live typing, device auto-layout, touch modes, clipboard/files, stats) | **Working controller — sideload APK; host mode roadmap** |
+| Android controller | Native Kotlin app v1.6, release-signed APK (polished GX design-token UI, native phone keyboard with live typing, device auto-layout, touch modes, clipboard/files, stats, in-app updater + What's new) | **Working controller — sideload APK; host mode roadmap** |
 | Wayland host (PipeWire + xdg-desktop-portal) | Planned | **Roadmap — no portal capture yet** |
 | Hardware video (H.264/AV1), HDR, 4:4:4, 120 Hz | Planned | **Roadmap — not in v1** |
 | Clipboard (controller→host) + file transfer (SHA-256) | v1 | **Verified** in demo; audio roadmap |
-| Signed installers / auto-update | Planned | **Roadmap — v1 builds are unsigned** |
+| Updates | In-app updater (Android) + host update notice, from GitHub Releases | **Working v1.6** — Android downloads the release-signed APK in-app (Android asks you to tap Install once; never during a session); host/CLI notifies + links, never installs silently. Signed installers still roadmap |
 
 Known v1 limits, plainly:
 
@@ -103,6 +103,33 @@ Known v1 limits, plainly:
 - **No external security audit yet.** The design follows standard
   practice and the code is open for review, but "open" is not the same
   as "audited". See the threat model in [SECURITY.md](SECURITY.md).
+
+## Download & updates
+
+Releases are published on GitHub — same flow for every GX6 app:
+**https://github.com/Geniusx6techtips/gx6-remote/releases/latest**
+
+- **Android:** download `gx6-remote-vX.Y-release.apk` (release-signed),
+  verify it against `SHA256SUMS.txt` on the release, and sideload it.
+  From v1.6 the app updates itself: it checks GitHub Releases in the
+  background on launch (at most every 6 hours, never during a remote
+  session) and offers **Download & install / Later** with the
+  changelog summary; Android then asks you to tap Install once.
+  Manual check any time: **Help → Check for updates**; changelog:
+  **Help → What's new**.
+- **Linux host:** `gx6-remote_X.Y.0_all.deb` on the release, or
+  `./install.sh` from a checkout. `gx6-remote check-update` checks
+  for a newer release and links the installer; host/relay startup
+  prints the same notice at most once a day
+  (`GX6_REMOTE_NO_UPDATE_CHECK=1` turns it off). The host never
+  downloads or installs anything silently.
+- **Windows:** `install.ps1` from a checkout (untested on real
+  Windows — review before use); `gx6-remote check-update` works the
+  same way once installed.
+
+Publishing a new version (bump, changelog, build, checksum, push,
+release tag/assets) is documented step-by-step in
+[RELEASING.md](RELEASING.md).
 
 ## Install (quickstart)
 

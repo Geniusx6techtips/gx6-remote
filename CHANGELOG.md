@@ -12,6 +12,38 @@ GX6 Remote is completely free and unlimited at every version: no tiers,
 no device/session limits, no account, no commercial-use detection.
 A changelog entry will never announce a paywall.
 
+## [1.6.0] — 2026-12-29
+
+### Added
+- **In-app updater (Android), same pattern as GX6 Find:** the app
+  checks GitHub Releases in the background on launch (at most every
+  6 hours, silent unless a newer version exists) and **never blocks
+  or interrupts a remote session** — a prompt found while connected
+  is held until you disconnect. The prompt shows the new version and
+  a changelog summary from the release notes, with **Download &
+  install** / **Later**; Android then asks you to tap Install once
+  (sideloaded apps cannot install silently). Manual check any time:
+  Help → **Check for updates** (shows your current version), also in
+  About. Offline / GitHub rate-limit / already-latest are handled
+  plainly. Only the `gx6-remote-vX.Y-release.apk` asset is ever
+  offered — releases also carry .deb/.exe/.ps1 assets and the updater
+  will never offer the wrong platform's installer. Zero new
+  dependencies.
+- **What's new / changelog in-app:** Help → What's new (bundled
+  changelog + link to full GitHub releases), also in About. The
+  version shown in the footer/About is now read from the installed
+  package.
+- **PC host/CLI update check:** `gx6-remote check-update` and
+  `gx6-remote --version`; host/relay startup prints a throttled
+  (once per 24h) notice with changelog summary and a link to the
+  release/installer when a newer version exists. Notify + link only —
+  nothing is ever downloaded or installed silently. Opt out with
+  `GX6_REMOTE_NO_UPDATE_CHECK=1`. Host version unified with the app
+  and release tag (1.6.0).
+- **RELEASING.md:** exact repeatable publish steps (bump, changelog,
+  build, verify signer, checksum, push, GitHub release tag/assets)
+  so every update + changelog publishes the same way.
+
 ## [1.5.0] — 2026-12-27
 
 ### Changed

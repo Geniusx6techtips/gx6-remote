@@ -1,6 +1,6 @@
 // GX6 Remote — small UI builders on top of the design tokens (Android)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
-// Native Views only, zero dependencies. All colours/sizes come from
+// Native Views only, no third-party libraries. All colours/sizes come from
 // DesignTokens.kt (object Gx) — no magic values in screens.
 package com.geniusx6.gx6remote.ui
 

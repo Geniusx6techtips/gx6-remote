@@ -5,7 +5,7 @@ Copyright (c) 2026 GeniusX6 (Adhip Pandey). MIT licence.
 
 ## Status: native app v1.6 (versionCode 7), release-signed APK ✅
 
-Polished native Kotlin app — no WebView, zero library dependencies.
+Polished native Kotlin app — no WebView, no third-party library dependencies (Kotlin standard library only, Apache-2.0 — see THIRD-PARTY-LICENSES.md).
 GX design-token UI (brand red/green/black sampled from the GX avatar):
 hero connect screen, glass session HUD, stats chips, slide-up panels,
 48dp touch targets, AA contrast, content descriptions, subtle
@@ -97,7 +97,7 @@ export KOTLINC=/path/to/kotlinc/bin/kotlinc
 ```
 
 Or open this folder in Android Studio (AGP 8.5.2, Kotlin 2.0.20,
-compile/target SDK 34, min SDK 26, zero library dependencies) and Run.
+compile/target SDK 34, min SDK 26, no third-party library dependencies (Kotlin standard library only, Apache-2.0 — see THIRD-PARTY-LICENSES.md)) and Run.
 
 Unit tests (plain JVM, no Android):
 

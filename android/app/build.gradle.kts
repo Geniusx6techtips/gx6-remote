@@ -1,4 +1,4 @@
-// GX6 Remote — Android controller (native Kotlin Views, zero dependencies)
+// GX6 Remote — Android controller (native Kotlin Views, no third-party libraries)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 plugins {
     id("com.android.application")
@@ -39,5 +39,5 @@ android {
 
 dependencies {
     // Deliberately empty: native Kotlin Views only (design tokens in
-    // ui/DesignTokens.kt), so the app needs no libraries at all.
+    // ui/DesignTokens.kt), so the app needs no third-party libraries beyond the Kotlin standard library (Apache-2.0, see THIRD-PARTY-LICENSES.md).
 }

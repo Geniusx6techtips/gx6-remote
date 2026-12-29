@@ -1,6 +1,6 @@
 // GX6 Remote — serves the downloaded update APK to Android's installer
 // (v1.6). A tiny framework ContentProvider instead of AndroidX
-// FileProvider, keeping the app at zero dependencies. Not exported;
+// FileProvider, keeping the app free of third-party libraries. Not exported;
 // access is granted per-intent to the installer only, and only files
 // inside the app's own cache/updates folder can ever be served.
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — free, unlimited.

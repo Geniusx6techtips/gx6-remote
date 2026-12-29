@@ -1514,6 +1514,9 @@ class MainActivity : Activity(), GxSession.Listener {
             "Changelog for this and recent versions") { showWhatsNew() })
         body.addView(helpRow(R.drawable.ic_info, "About GX6 Remote",
             "Version, credit and the free-forever promise") { showAbout() })
+        body.addView(helpRow(R.drawable.ic_shield, "Open-source licences",
+            "Kotlin standard library (Apache-2.0) and independence notice") {
+            showLicences() })
         gxDialog("Help", R.drawable.ic_help, dialogScroll(body), positive = "Close")
     }
 
@@ -1578,7 +1581,13 @@ class MainActivity : Activity(), GxSession.Listener {
             "Completely free. Completely unlimited. Forever.\n" +
             "No tiers, no device limits, no session limits, no account, " +
             "no commercial-use detection. Open source under the MIT licence — " +
-            "read it, fork it, ship it.\n\nyoutube.com/@geniusx6",
+            "read it, fork it, ship it.\n\n" +
+            "GX6 Remote by GeniusX6 (Adhip Pandey) is an independent, " +
+            "unofficial app. It is not affiliated with, endorsed by, or " +
+            "sponsored by Apple, Google, Samsung, Microsoft, or the Home " +
+            "Assistant project. All product and company names are " +
+            "trademarks of their respective owners and are used only to " +
+            "describe compatibility.\n\nyoutube.com/@geniusx6",
             Gx.Type.bodySmall, Gx.Color.textSecondary).apply {
             gravity = Gravity.CENTER; setLineSpacing(0f, 1.4f)
             layoutParams = lp(top = Gx.Space.lg) })
@@ -1588,7 +1597,39 @@ class MainActivity : Activity(), GxSession.Listener {
         body.addView(gxButton("What's new / changelog", BtnStyle.SECONDARY,
             R.drawable.ic_clock) { showWhatsNew() }
             .apply { layoutParams = lp(top = Gx.Space.sm) })
+        body.addView(gxButton("Open-source licences", BtnStyle.SECONDARY,
+            R.drawable.ic_shield) { showLicences() }
+            .apply { layoutParams = lp(top = Gx.Space.sm) })
         gxDialog("About", R.drawable.ic_info, dialogScroll(body), positive = "Close")
+    }
+
+
+    private fun showLicences() {
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(label(
+            "GX6 Remote by GeniusX6 (Adhip Pandey) is an independent, " +
+            "unofficial app. It is not affiliated with, endorsed by, or " +
+            "sponsored by Apple, Google, Samsung, Microsoft, or the Home " +
+            "Assistant project. All product and company names are " +
+            "trademarks of their respective owners and are used only to " +
+            "describe compatibility.\n\n" +
+            "GX6 Remote's own code and artwork: MIT licence, " +
+            "Copyright (c) 2026 GeniusX6 (Adhip Pandey).\n\n" +
+            "Bundled in this app: Kotlin standard library, " +
+            "Copyright 2010-2024 JetBrains s.r.o. and Kotlin " +
+            "contributors, Apache License 2.0 " +
+            "(apache.org/licenses/LICENSE-2.0). You may use, reproduce " +
+            "and distribute it provided you give recipients a copy of " +
+            "the Apache License 2.0 and retain its copyright and " +
+            "attribution notices; it is provided \"AS IS\", without " +
+            "warranties of any kind.\n\n" +
+            "No other third-party libraries are bundled; the rest is " +
+            "the Android framework provided by your device. Full list: " +
+            "THIRD-PARTY-LICENSES.md in the GX6 Remote repository.",
+            Gx.Type.bodySmall, Gx.Color.textSecondary).apply {
+            setLineSpacing(0f, 1.4f) })
+        gxDialog("Open-source licences", R.drawable.ic_shield,
+            dialogScroll(body), positive = "Close")
     }
 
 
@@ -2069,6 +2110,9 @@ class MainActivity : Activity(), GxSession.Listener {
             "session) and offers Download & install / Later with the " +
             "changelog. Manual check: Help → Check for updates.\n" +
             "• What's new / changelog in Help and About.\n" +
+            "• New GX6 family icon. Same app, same settings — updates " +
+            "keep working. Independent, unofficial app by GeniusX6 " +
+            "(Adhip Pandey); open-source licences in Help/About.\n" +
             "• PC host/CLI: throttled update notice + gx6-remote " +
             "check-update (notify + link only, never silent install).\n\n" +
             "GX6 Remote 1.5\n" +

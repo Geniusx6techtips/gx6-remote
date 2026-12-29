@@ -1,6 +1,10 @@
 # GX6 Remote
 
+<img src="assets/icon.png" alt="GX6 Remote icon" width="128">
+
 **Created by GeniusX6 (Adhip Pandey)**
+
+> GX6 Remote by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, Microsoft, or the Home Assistant project, or by any other product named in this document. All product and company names are trademarks of their respective owners and are used only to describe compatibility.
 
 > **Completely free. Completely unlimited. Forever.**
 >
@@ -264,6 +268,8 @@ promotions — the point is the *model*, not this month's number.
 | **Sunshine / Moonlight** | Best open-source video pipeline: hardware H.264/HEVC/AV1, HDR, high refresh | Built for game streaming on a LAN/VPN: no relay/NAT service, weak support workflow (approval, audit, file/clipboard). GX6: support-grade pairing/approval/audit first, Sunshine-class video as the v2+ target. |
 | **MeshCentral** | Fully open fleet console: RBAC, 2FA/FIDO, recording, consent prompts, all in the free code | Browser-based desktop is functional rather than fast; you run and maintain the whole server; feel/latency not its focus. GX6: native controller + modern video roadmap, with MeshCentral-style governance in the open code. |
 
+RustDesk, AnyDesk, TeamViewer, Parsec, Sunshine, Moonlight and MeshCentral are trademarks of their respective owners. GX6 Remote is an independent app and is not affiliated with, endorsed by, or sponsored by any of them; the names above are used only to identify the products being compared.
+
 Honest summary: today, every product above is more mature than GX6
 Remote v1. GX6's bet is that "completely free, completely unlimited, no
 account, no detection, relay cannot decrypt, anti-scam by default" is a
@@ -379,9 +385,13 @@ Created by **GeniusX6 (Adhip Pandey)**.
 
 GX6 Remote stands on decades of open-source work — WebRTC, PipeWire,
 Opus, and the many remote-desktop projects that proved each piece
-possible. Where GX6 Remote uses third-party components, their licences
-and copyrights remain with their authors and are noted in the relevant
-component directories.
+possible. Third-party components bundled in the release binaries (the
+Kotlin standard library in the Android APK) and build tooling are
+listed with their licences in
+[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md); their copyrights
+remain with their authors. The app code itself has no third-party
+library dependencies beyond the Kotlin standard library and the
+Android/Python standard libraries.
 
 ## Core quick start (v1, verified)
 
@@ -405,3 +415,27 @@ cooling-off, opaque-ciphertext relaying, JPEG frame streaming, mouse/
 touch/keyboard input, clipboard-to-host, SHA-256-verified file transfer,
 privacy blank, PAUSED kill switch, and hash-chained audit logs.
 Clipboard sync back to the controller and audio remain roadmap items.
+
+## Trademarks and independence
+
+GX6 Remote by GeniusX6 (Adhip Pandey) is an independent, unofficial
+app. It is not affiliated with, endorsed by, or sponsored by Apple,
+Google, Samsung, Microsoft, or the Home Assistant project, or by any
+other product or company named in this document. All product and
+company names are trademarks of their respective owners and are used
+only to describe compatibility or for comparison.
+
+Apple, iPhone and FaceTime are trademarks of Apple Inc., registered in
+the U.S. and other countries and regions. Android is a trademark of
+Google LLC. Samsung and Galaxy are trademarks of Samsung Electronics.
+Windows is a trademark of Microsoft. Linux® is the registered
+trademark of Linus Torvalds. RustDesk, AnyDesk, TeamViewer, Parsec,
+Sunshine, Moonlight, MeshCentral, Jellyfin, Frigate, Tailscale and
+Cloudflare are trademarks of their respective owners.
+
+The GX6 Remote icon is original artwork created by GeniusX6
+(Adhip Pandey) for the GX6 family (procedurally generated; the
+generator is kept with the GX design system), and
+`demo/pc-frame.png` is an original synthetic illustration generated
+for this project. No third-party artwork, logos or icon assets are
+bundled.

@@ -3,7 +3,7 @@
 // Version comparison, GitHub "latest release" JSON parsing, APK asset
 // selection and release-notes summarising. Deliberately free of Android
 // imports so it can be unit-tested on a plain JVM with kotlinc; the
-// network/download/install parts live in Updater.kt. Zero dependencies —
+// network/download/install parts live in Updater.kt. No third-party libraries —
 // the tiny JSON parser below exists so this file needs neither org.json
 // (Android-only) nor any third-party library.
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — free, unlimited.

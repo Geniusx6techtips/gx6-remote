@@ -1,10 +1,12 @@
 <!-- Staged release notes for GitHub release v1.6.0.
-     Title: GX6 Remote v1.6.0 — in-app updater + changelog
+     Title: GX6 Remote v1.6.0 — in-app updater, changelog + new GX6 family icon
      Tag: v1.6.0 (target: main)
      Assets: gx6-remote-v1.6-release.apk, gx6-remote_1.6.0_all.deb, SHA256SUMS.txt
      Created by GeniusX6 (Adhip Pandey). -->
 
 Created by GeniusX6 (Adhip Pandey). Completely free and unlimited.
+
+> GX6 Remote by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, Microsoft, or the Home Assistant project. All product and company names are trademarks of their respective owners and are used only to describe compatibility.
 
 GX6 Remote now updates itself, the same way as the other GX6 apps —
 publish an update and changelog once on GitHub Releases and every
@@ -32,6 +34,13 @@ installed app can find it.
 - Only the correct asset is ever offered: Android gets
   `gx6-remote-v1.6-release.apk`, Linux gets the `.deb` — never the
   wrong platform's installer.
+- **New GX6 family icon.** Same app, same settings — updates keep
+  working as before.
+- **Independent-app wording + licences:** the standard
+  non-affiliation disclaimer is in the README, these notes and the
+  in-app Help/About screens; Help/About now has an Open-source
+  licences entry and the repo ships THIRD-PARTY-LICENSES.md (Kotlin
+  standard library, Apache-2.0).
 
 ## Install / update
 
@@ -47,8 +56,8 @@ installed app can find it.
 ## SHA-256
 
 ```
-c408a242880910151ba93e8c586294e420e9d99362af5a07cc9babe4a30c4091  gx6-remote-v1.6-release.apk
-c01aaa1571b201176e6859ae21cf77e5edb14252e8b3bf603e928c544b175790  gx6-remote_1.6.0_all.deb
+ab5f7a48bc9b911b70338555167a505976ca635c47147d08349c240d23e38210  gx6-remote-v1.6-release.apk
+856474a89fa57ea22bd143bc3f48c0b1de632a8c34b27be751b37edfeec741d0  gx6-remote_1.6.0_all.deb
 ```
 
 Full changelog: CHANGELOG.md in the repo. Publishing the next

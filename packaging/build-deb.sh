@@ -53,6 +53,16 @@ if [ -d "$SRC_DIR/controller" ]; then
 fi
 [ -f "$SRC_DIR/README.md" ] && cp "$SRC_DIR/README.md" \
     "$STAGE/usr/share/doc/gx6-remote/README.md"
+# GX6 family icon (original artwork by GeniusX6 (Adhip Pandey))
+if [ -f "$SRC_DIR/assets/icons/icon-256.png" ]; then
+    mkdir -p "$STAGE/usr/share/icons/hicolor/256x256/apps"
+    cp "$SRC_DIR/assets/icons/icon-256.png" \
+        "$STAGE/usr/share/icons/hicolor/256x256/apps/gx6-remote.png"
+fi
+if [ -f "$SRC_DIR/THIRD-PARTY-LICENSES.md" ]; then
+    cp "$SRC_DIR/THIRD-PARTY-LICENSES.md" \
+        "$STAGE/usr/share/doc/gx6-remote/THIRD-PARTY-LICENSES.md"
+fi
 if [ -f "$SRC_DIR/LICENSE" ]; then
     cp "$SRC_DIR/LICENSE" "$STAGE/usr/share/doc/gx6-remote/copyright"
 else

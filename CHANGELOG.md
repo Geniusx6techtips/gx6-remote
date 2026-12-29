@@ -27,8 +27,9 @@ A changelog entry will never announce a paywall.
   About. Offline / GitHub rate-limit / already-latest are handled
   plainly. Only the `gx6-remote-vX.Y-release.apk` asset is ever
   offered — releases also carry .deb/.exe/.ps1 assets and the updater
-  will never offer the wrong platform's installer. Zero new
-  dependencies.
+  will never offer the wrong platform's installer. No new
+  third-party libraries (the Kotlin standard library bundled in
+  the APK is listed in THIRD-PARTY-LICENSES.md).
 - **What's new / changelog in-app:** Help → What's new (bundled
   changelog + link to full GitHub releases), also in About. The
   version shown in the footer/About is now read from the installed
@@ -43,12 +44,23 @@ A changelog entry will never announce a paywall.
 - **RELEASING.md:** exact repeatable publish steps (bump, changelog,
   build, verify signer, checksum, push, GitHub release tag/assets)
   so every update + changelog publishes the same way.
+- **New GX6 family icon.** Same app, same settings — updates keep
+  working. GX6 Remote by GeniusX6 (Adhip Pandey) is an independent,
+  unofficial app, not affiliated with, endorsed by, or sponsored by
+  Apple, Google, Samsung, Microsoft, or the Home Assistant project;
+  product names are used only to describe compatibility. The
+  standard disclaimer is now in the README, release notes and the
+  in-app Help/About screens, with an Open-source licences entry
+  (Kotlin standard library, Apache-2.0) in Help/About and
+  THIRD-PARTY-LICENSES.md in the repo. The old third-party demo
+  artwork was removed and replaced with an original synthetic
+  illustration (`demo/pc-frame.png`).
 
 ## [1.5.0] — 2026-12-27
 
 ### Changed
-- Android UI polish to professional standard (native Kotlin Views, zero
-  dependencies, no protocol/keyboard/device-detect change): design
+- Android UI polish to professional standard (native Kotlin Views, no
+  third-party libraries beyond the Kotlin standard library, no protocol/keyboard/device-detect change): design
   tokens (`ui/DesignTokens.kt` — GX brand red/green/black sampled from
   the avatar, 4dp spacing, radius, type, elevation, motion) applied
   everywhere. Connect screen: hero logo ring, brand title, trust chips,

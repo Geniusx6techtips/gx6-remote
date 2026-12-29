@@ -1,4 +1,4 @@
-// GX6 Remote — design tokens (Android, native Views, zero dependencies)
+// GX6 Remote — design tokens (Android, native Views, no third-party libraries)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 //
 // Single source of truth for the GX6 visual language. Brand colours are

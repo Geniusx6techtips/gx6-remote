@@ -1,6 +1,6 @@
 # Android signing & Play Protect — GX6 apps
 
-Created by GeniusX6 (Adhip Pandey). Applies to GX6 Remote and WatchTower
+Created by GeniusX6 (Adhip Pandey). Applies to Reach GX6 and WatchTower
 (same process; each app gets its **own** keystore and alias).
 
 ## Why Play Protect warns
@@ -60,7 +60,7 @@ upgrade normally.
    - Start with **Internal testing** track: add tester emails, share the
      opt-in link — installs from Play, no Play Protect sideload warning,
      fast review. Then closed/open testing → production.
-   - Complete data-safety form honestly (GX6 Remote: no account, no
+   - Complete data-safety form honestly (Reach GX6: no account, no
      tracking, E2E encrypted, local network / user-chosen relay).
 2. **F-Droid (best for open-source trust)**
    - App must build from source with free tools (it does: Kotlin, no
@@ -79,5 +79,5 @@ upgrade normally.
 Same guide: generate a separate `watchtower-release.keystore`
 (alias `watchtower`) in its own gitignored `android/release-keystore/`,
 release-sign its APK/AAB, back up offline, then Play internal testing
-and/or F-Droid. Do not reuse the GX6 Remote key for WatchTower — one
+and/or F-Droid. Do not reuse the Reach GX6 key for WatchTower — one
 key per app limits damage if a key is ever compromised.

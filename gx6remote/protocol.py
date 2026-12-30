@@ -1,4 +1,4 @@
-"""GX6 Remote wire protocol: message schemas and input mapping.
+"""Reach GX6 wire protocol: message schemas and input mapping.
 
 Credit: GeniusX6 (Adhip Pandey). MIT licence.
 

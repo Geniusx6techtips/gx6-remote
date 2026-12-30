@@ -1,4 +1,4 @@
-"""GX6 Remote Linux host agent.
+"""Reach GX6 Linux host agent.
 
 Credit: GeniusX6 (Adhip Pandey). MIT licence.
 
@@ -91,7 +91,7 @@ class HostAgent:
         self.audit.log("host_registered", device=self.device_id,
                        host_key=fingerprint(self.public_key), demo=self.demo,
                        input_backend=self.sink_desc)
-        self.log(f"GX6 Remote host ready. Device ID: {self.device_id}  "
+        self.log(f"Reach GX6 host ready. Device ID: {self.device_id}  "
                  f"Pairing code: {self.pairing_code} "
                  f"(expires in {self.code_ttl // 60} min)")
         self.log(f"Input backend: {self.sink_desc}")

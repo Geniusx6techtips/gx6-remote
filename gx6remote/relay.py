@@ -1,4 +1,4 @@
-"""GX6 Remote relay: pairing, approval, and opaque ciphertext forwarding.
+"""Reach GX6 relay: pairing, approval, and opaque ciphertext forwarding.
 
 Credit: GeniusX6 (Adhip Pandey). MIT licence.
 
@@ -124,7 +124,7 @@ class Relay:
         if os.path.exists(default):
             with open(default, "rb") as fh:
                 return fh.read()
-        return b"<h1>GX6 Remote</h1><p>controller/index.html not found</p>"
+        return b"<h1>Reach GX6</h1><p>controller/index.html not found</p>"
 
     # ----------------------------------------------------------- handling
     def _handle(self, sock: socket.socket):

@@ -1,10 +1,12 @@
-# GX6 Remote
+# Reach GX6
 
-<img src="assets/icon.png" alt="GX6 Remote icon" width="128">
+<img src="assets/icon.png" alt="Reach GX6 icon" width="128">
 
 **Created by GeniusX6 (Adhip Pandey)**
 
-> GX6 Remote by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, Microsoft, or the Home Assistant project, or by any other product named in this document. All product and company names are trademarks of their respective owners and are used only to describe compatibility.
+> **Same app, new name: Reach GX6** (was GX6 Remote, renamed in v1.7). Same icon, same package, same signing key, same repo and same update files — existing installs update in place and keep their settings, recent PCs and pairing.
+
+> Reach GX6 by GeniusX6 (Adhip Pandey) is an independent, unofficial app. It is not affiliated with, endorsed by, or sponsored by Apple, Google, Samsung, Microsoft, or the Home Assistant project, or by any other product named in this document. All product and company names are trademarks of their respective owners and are used only to describe compatibility.
 
 > **Completely free. Completely unlimited. Forever.**
 >
@@ -15,7 +17,7 @@
 > Self-host the relay for free, or connect directly.
 > The code is open source under the MIT licence — read it, fork it, ship it.
 
-GX6 Remote is an open-source remote desktop: see and control another
+Reach GX6 is an open-source remote desktop: see and control another
 computer's screen, mouse, and keyboard, with end-to-end encryption and a
 relay that cannot read your session.
 
@@ -34,7 +36,7 @@ Remote desktop became a rent-extraction business. The pattern is familiar:
 - Open-source editions where the *server* features that matter (SSO, 2FA,
   audit, console) are the paid part.
 
-GX6 Remote rejects all of that, permanently, as a design rule — not a
+Reach GX6 rejects all of that, permanently, as a design rule — not a
 promotional period:
 
 1. **No artificial limits in the software.** Devices, sessions, session
@@ -57,7 +59,7 @@ promotional period:
    ciphertext. It cannot read your screen, inject input, or impersonate a
    paired host. See [SECURITY.md](SECURITY.md).
 6. **Anti-scam by default.** Remote tools are a favourite weapon of
-   tech-support scammers. GX6 Remote has no unauthenticated
+   tech-support scammers. Reach GX6 has no unauthenticated
    "read me your ID and password" flow, shows a persistent banner on the
    host while someone is connected, makes the kill switch one keypress,
    and puts a cooling-off delay in front of brand-new controllers.
@@ -68,7 +70,7 @@ That is the whole business model: there isn't one.
 
 ## Status — read this before you rely on it
 
-GX6 Remote v1 is a **secure core**, not yet a polished product. This
+Reach GX6 v1 is a **secure core**, not yet a polished product. This
 section is deliberately honest. Rows marked "verified" passed the
 loopback integration tests and demo in this repo (36 tests, 27 Dec 2026);
 anything else is skeleton or roadmap, not a promise.
@@ -85,11 +87,11 @@ anything else is skeleton or roadmap, not a promise.
 | Anti-scam banner, kill switch, cooling-off | Core safety UX | **Verified** in tests/demo |
 | Audit log (tamper-evident hash chain) | Local, on the host + relay | **Verified** incl. tamper detection |
 | Windows host | Skeleton only | **Skeleton / roadmap — not usable yet** |
-| Android controller | Native Kotlin app v1.6, release-signed APK (polished GX design-token UI, native phone keyboard with live typing, device auto-layout, touch modes, clipboard/files, stats, in-app updater + What's new) | **Working controller — sideload APK; host mode roadmap** |
+| Android controller | Native Kotlin app v1.7, release-signed APK (GX design-system UI in light + dark, Settings/appearance, one-time tips, loading/empty/error/offline states, native phone keyboard with live typing, device auto-layout, touch modes, clipboard/files, stats, in-app updater + What's new) | **Working controller — sideload APK; host mode roadmap** |
 | Wayland host (PipeWire + xdg-desktop-portal) | Planned | **Roadmap — no portal capture yet** |
 | Hardware video (H.264/AV1), HDR, 4:4:4, 120 Hz | Planned | **Roadmap — not in v1** |
 | Clipboard (controller→host) + file transfer (SHA-256) | v1 | **Verified** in demo; audio roadmap |
-| Updates | In-app updater (Android) + host update notice, from GitHub Releases | **Working v1.6** — Android downloads the release-signed APK in-app (Android asks you to tap Install once; never during a session); host/CLI notifies + links, never installs silently. Signed installers still roadmap |
+| Updates | In-app updater (Android) + host update notice, from GitHub Releases | **Working v1.7** — Android downloads the release-signed APK in-app (Android asks you to tap Install once; never during a session); host/CLI notifies + links, never installs silently. Signed installers still roadmap |
 
 Known v1 limits, plainly:
 
@@ -251,7 +253,7 @@ code deliberately not included).
 Details: [ARCHITECTURE.md](ARCHITECTURE.md) ·
 [SECURITY.md](SECURITY.md)
 
-## How GX6 Remote compares
+## How Reach GX6 compares
 
 Qualitative comparison based on public documentation and reviews as of
 late December 2026. Features and terms change; check each vendor's own
@@ -259,7 +261,7 @@ pages for current details. No prices are quoted here because published
 prices for several of these products conflict across regions and
 promotions — the point is the *model*, not this month's number.
 
-| Product | What it does well | The gap GX6 Remote aims at |
+| Product | What it does well | The gap Reach GX6 aims at |
 |---|---|---|
 | **RustDesk** | Open-source client + self-hostable ID/relay servers; the closest incumbent in spirit | Address book, console, 2FA/OIDC/LDAP and audit are in the paid Server Pro; public relay has required account login; Wayland support still rough. GX6: those features are in the free code or on the free roadmap, no account anywhere. |
 | **AnyDesk** | Very fast proprietary codec, tiny portable client, good on weak links | Closed source; free tier is personal-only with commercial-use enforcement; self-hosting only at the top tier. GX6: open, self-host free, commercial use allowed. |
@@ -268,7 +270,7 @@ promotions — the point is the *model*, not this month's number.
 | **Sunshine / Moonlight** | Best open-source video pipeline: hardware H.264/HEVC/AV1, HDR, high refresh | Built for game streaming on a LAN/VPN: no relay/NAT service, weak support workflow (approval, audit, file/clipboard). GX6: support-grade pairing/approval/audit first, Sunshine-class video as the v2+ target. |
 | **MeshCentral** | Fully open fleet console: RBAC, 2FA/FIDO, recording, consent prompts, all in the free code | Browser-based desktop is functional rather than fast; you run and maintain the whole server; feel/latency not its focus. GX6: native controller + modern video roadmap, with MeshCentral-style governance in the open code. |
 
-RustDesk, AnyDesk, TeamViewer, Parsec, Sunshine, Moonlight and MeshCentral are trademarks of their respective owners. GX6 Remote is an independent app and is not affiliated with, endorsed by, or sponsored by any of them; the names above are used only to identify the products being compared.
+RustDesk, AnyDesk, TeamViewer, Parsec, Sunshine, Moonlight and MeshCentral are trademarks of their respective owners. Reach GX6 is an independent app and is not affiliated with, endorsed by, or sponsored by any of them; the names above are used only to identify the products being compared.
 
 Honest summary: today, every product above is more mature than GX6
 Remote v1. GX6's bet is that "completely free, completely unlimited, no
@@ -337,7 +339,7 @@ and a paid tier that withholds security features.
 
 ## Licence decision: MIT
 
-GX6 Remote is licensed under the **MIT licence** — see
+Reach GX6 is licensed under the **MIT licence** — see
 [LICENSE](LICENSE). Copyright (c) 2026 GeniusX6 (Adhip Pandey).
 
 Why MIT, and not a copyleft licence such as AGPL-3.0?
@@ -345,14 +347,14 @@ Why MIT, and not a copyleft licence such as AGPL-3.0?
 - **Adoption is the mission.** The goal is for "free and unlimited"
   remote desktop to become the default expectation. MIT lets anyone —
   individuals, businesses, distros, other open-source projects, even
-  commercial products — embed, bundle, and redistribute GX6 Remote
+  commercial products — embed, bundle, and redistribute Reach GX6
   without licence friction or legal review. Every extra adoption is a
   machine that no longer needs a metered, account-gated tool.
 - **Compatibility.** MIT composes cleanly with the permissively licensed
   building blocks this space uses (WebRTC, Opus, dav1d, coturn-style
   relays) and avoids forcing codec/library choices for licence reasons.
 - **The anti-lock-in risk is real, and AGPL was seriously considered.**
-  AGPL would force anyone running a modified GX6 Remote as a network
+  AGPL would force anyone running a modified Reach GX6 as a network
   service to publish their changes, which directly attacks the
   "take the free code, sell the hosted tier" move. That is a genuine
   protection, and projects like RustDesk chose AGPL for exactly that
@@ -362,9 +364,9 @@ Why MIT, and not a copyleft licence such as AGPL-3.0?
   decision can be revisited for future code — existing MIT releases
   remain MIT forever, which is itself a guarantee to users.
 - **Name protection is separate from code licence.** MIT grants rights
-  to the *code*, not to the *name*. "GX6 Remote" and the GeniusX6 name
+  to the *code*, not to the *name*. "Reach GX6" and the GeniusX6 name
   identify this project and its official releases; forks and commercial
-  redistributions must not present themselves as GX6 Remote or imply
+  redistributions must not present themselves as Reach GX6 or imply
   endorsement by GeniusX6 (Adhip Pandey). This trademark/name protection
   is how users can tell the genuinely free original from a rebranded,
   metered fork — without restricting what anyone may do with the code.
@@ -383,7 +385,7 @@ privately first, as described in [SECURITY.md](SECURITY.md).
 
 Created by **GeniusX6 (Adhip Pandey)**.
 
-GX6 Remote stands on decades of open-source work — WebRTC, PipeWire,
+Reach GX6 stands on decades of open-source work — WebRTC, PipeWire,
 Opus, and the many remote-desktop projects that proved each piece
 possible. Third-party components bundled in the release binaries (the
 Kotlin standard library in the Android APK) and build tooling are
@@ -418,7 +420,7 @@ Clipboard sync back to the controller and audio remain roadmap items.
 
 ## Trademarks and independence
 
-GX6 Remote by GeniusX6 (Adhip Pandey) is an independent, unofficial
+Reach GX6 by GeniusX6 (Adhip Pandey) is an independent, unofficial
 app. It is not affiliated with, endorsed by, or sponsored by Apple,
 Google, Samsung, Microsoft, or the Home Assistant project, or by any
 other product or company named in this document. All product and
@@ -433,7 +435,7 @@ trademark of Linus Torvalds. RustDesk, AnyDesk, TeamViewer, Parsec,
 Sunshine, Moonlight, MeshCentral, Jellyfin, Frigate, Tailscale and
 Cloudflare are trademarks of their respective owners.
 
-The GX6 Remote icon is original artwork created by GeniusX6
+The Reach GX6 icon is original artwork created by GeniusX6
 (Adhip Pandey) for the GX6 family (procedurally generated; the
 generator is kept with the GX design system), and
 `demo/pc-frame.png` is an original synthetic illustration generated

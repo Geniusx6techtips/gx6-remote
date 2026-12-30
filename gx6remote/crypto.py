@@ -1,4 +1,4 @@
-"""GX6 Remote cryptographic core. Pure Python, standard library only.
+"""Reach GX6 cryptographic core. Pure Python, standard library only.
 
 Credit: GeniusX6 (Adhip Pandey). MIT licence.
 

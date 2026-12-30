@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GX6 Remote loopback demo: relay + demo host + Python controller.
+"""Reach GX6 loopback demo: relay + demo host + Python controller.
 
 Credit: GeniusX6 (Adhip Pandey). MIT licence.
 

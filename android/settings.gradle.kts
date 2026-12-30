@@ -1,4 +1,4 @@
-// GX6 Remote — Android controller (v1 skeleton)
+// Reach GX6 — Android controller (v1 skeleton)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 pluginManagement {
     repositories {

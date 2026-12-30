@@ -1,8 +1,8 @@
-# GX6 Remote — Architecture
+# Reach GX6 — Architecture
 
 Created by GeniusX6 (Adhip Pandey).
 
-This document describes how GX6 Remote is put together, what v1 actually
+This document describes how Reach GX6 is put together, what v1 actually
 does, and where the design is deliberately shaped for later versions.
 Anything marked **skeleton** or **roadmap** is not a working feature;
 see the Status table in [README.md](README.md) and the honest limits in
@@ -287,6 +287,6 @@ keeps no session-content log because it has no session content.
 
 - No account system, licence server, or telemetry pipeline — by design,
   not by omission.
-- No chat/video-conferencing/RMM suite. GX6 Remote does remote desktop;
+- No chat/video-conferencing/RMM suite. Reach GX6 does remote desktop;
   scope creep is how free tools become bloated paid suites.
 - No cloud dependency. Every component runs on hardware you control.

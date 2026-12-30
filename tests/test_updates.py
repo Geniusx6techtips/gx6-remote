@@ -1,4 +1,4 @@
-"""GX6 Remote host update-check tests (no network).
+"""Reach GX6 host update-check tests (no network).
 
 Credit: GeniusX6 (Adhip Pandey). MIT licence.
 Run: python3 tests/test_updates.py
@@ -48,7 +48,7 @@ def test_installer_selection_never_apk():
 
 
 def test_parse_release_and_notice():
-    payload = {"tag_name": "v1.7.0", "name": "GX6 Remote v1.7.0",
+    payload = {"tag_name": "v1.7.0", "name": "Reach GX6 v1.7.0",
                "body": "## What's new\n- **Faster** frames",
                "html_url": "https://github.com/x/releases/tag/v1.7.0",
                "assets": MIXED}

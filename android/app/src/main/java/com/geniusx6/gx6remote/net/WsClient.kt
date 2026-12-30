@@ -1,4 +1,4 @@
-// GX6 Remote — minimal RFC 6455 WebSocket client (ws + wss)
+// Reach GX6 — minimal RFC 6455 WebSocket client (ws + wss)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 package com.geniusx6.gx6remote.net
 

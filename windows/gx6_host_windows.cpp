@@ -1,4 +1,4 @@
-// GX6 Remote — Windows host agent (v1 skeleton)
+// Reach GX6 — Windows host agent (v1 skeleton)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey)
 // SPDX-License-Identifier: MIT
 //
@@ -297,7 +297,7 @@ static LRESULT CALLBACK PrivacyWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
         DeleteObject(black);
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, RGB(200, 200, 200));
-        const wchar_t* text = L"GX6 Remote — screen hidden for privacy";
+        const wchar_t* text = L"Reach GX6 — screen hidden for privacy";
         DrawTextW(dc, text, -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
         EndPaint(hwnd, &ps);
         return 0;
@@ -316,7 +316,7 @@ static void SetPrivacy(bool on) {
         RegisterClassW(&wc);
         int w = GetSystemMetrics(SM_CXSCREEN), h = GetSystemMetrics(SM_CYSCREEN);
         g_privacyWnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
-                                       wc.lpszClassName, L"GX6 Remote",
+                                       wc.lpszClassName, L"Reach GX6",
                                        WS_POPUP, 0, 0, w, h,
                                        nullptr, nullptr, g_hInst, nullptr);
         if (g_privacyWnd) { ShowWindow(g_privacyWnd, SW_SHOW); UpdateWindow(g_privacyWnd); }
@@ -646,7 +646,7 @@ static void HandleControl(const std::string& msg, const Config& cfg, WsClient& w
                             L"Pairing code on this PC: " + Utf8ToWide(cfg.pairingCode) +
                             L"\n\nOnly approve if you started this session and the "
                             L"controller read that code back to you.";
-        int r = MessageBoxW(nullptr, text.c_str(), L"GX6 Remote — approve connection?",
+        int r = MessageBoxW(nullptr, text.c_str(), L"Reach GX6 — approve connection?",
                             MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND);
         g_approved = (r == IDYES);
         ws.SendText(g_approved ? "{\"type\":\"pair-approved\"}"
@@ -694,7 +694,7 @@ static void CaptureLoop(const Config& cfg, WsClient& ws) {
 // -------------------------------------------------------------------- main
 static void PrintUsage() {
     printf(
-        "GX6 Remote — Windows host (v1 skeleton, untested)\n"
+        "Reach GX6 — Windows host (v1 skeleton, untested)\n"
         "Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence\n\n"
         "Usage: gx6_host_windows.exe [options]\n"
         "  --relay <host>     Relay hostname        (default: localhost)\n"
@@ -737,13 +737,13 @@ int main(int argc, char** argv) {
     if (!cfg.allowPlaintextDev) {
         fprintf(stderr,
             "Refusing to start: end-to-end encryption (X25519 + ChaCha20-Poly1305)\n"
-            "is not wired into this skeleton yet, and GX6 Remote must never stream\n"
+            "is not wired into this skeleton yet, and Reach GX6 must never stream\n"
             "a screen in clear text by accident.\n"
             "For trusted-LAN development only, re-run with --allow-plaintext-dev.\n");
         return 3;
     }
 
-    printf("GX6 Remote host (Windows skeleton)\n");
+    printf("Reach GX6 host (Windows skeleton)\n");
     printf("  Device ID:    %s\n", WideToUtf8(cfg.deviceId).c_str());
     printf("  Pairing code: %s  (give this to the controller)\n", cfg.pairingCode.c_str());
     printf("  Relay:        %s://%s:%u/ws?role=host&device=%s\n",

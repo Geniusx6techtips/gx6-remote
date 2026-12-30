@@ -1,4 +1,4 @@
-"""GX6 Remote host/CLI update check (v1.6).
+"""Reach GX6 host/CLI update check (v1.6).
 
 Same publish flow as the Android app: releases live on GitHub
 (Geniusx6techtips/gx6-remote), tag ``vX.Y.Z``. The host only ever
@@ -115,7 +115,7 @@ def fetch_latest(current: str = __version__, timeout: float = 6.0):
                           "rate-limiting checks from this network. "
                           "Try again later.")
         if exc.code == 404:
-            return None, "No GX6 Remote release found on GitHub yet. Try again later."
+            return None, "No Reach GX6 release found on GitHub yet. Try again later."
         return None, (f"Couldn't check for updates — GitHub answered "
                       f"{exc.code}. Try again later.")
     except (OSError, ValueError):
@@ -129,7 +129,7 @@ def fetch_latest(current: str = __version__, timeout: float = 6.0):
 
 
 def notice_text(release: dict, current: str = __version__) -> str:
-    lines = [f"GX6 Remote {release['version']} is available "
+    lines = [f"Reach GX6 {release['version']} is available "
              f"(you have {current})."]
     summary = notes_summary(release.get("notes", ""))
     if summary:
@@ -187,13 +187,13 @@ def _stamp(home: str) -> None:
 
 def check_update_manual(current: str = __version__) -> int:
     """`gx6-remote check-update`: always reports, never installs."""
-    print(f"GX6 Remote {current} — checking GitHub Releases…")
+    print(f"Reach GX6 {current} — checking GitHub Releases…")
     release, error = fetch_latest(current)
     if error:
         print(error)
         return 1
     if not is_newer(release["version"], current):
-        print(f"You're up to date — GX6 Remote {current} is the latest version.")
+        print(f"You're up to date — Reach GX6 {current} is the latest version.")
         return 0
     print(notice_text(release, current))
     return 0

@@ -1,4 +1,4 @@
-# GX6 Remote — Android controller
+# Reach GX6 — Android controller
 
 Completely free, unlimited, open-source remote desktop.
 Copyright (c) 2026 GeniusX6 (Adhip Pandey). MIT licence.
@@ -76,7 +76,7 @@ and never committed). A debug-signed build is also produced at
 2. Tap it → allow "install unknown apps" for your file manager/browser.
    Play Protect may still warn on a direct APK install — verify the
    published SHA-256 first (see [SIGNING.md](SIGNING.md)).
-3. Open **GX6 Remote**, enter relay (e.g. `ws://<relay-host>:8765` on
+3. Open **Reach GX6**, enter relay (e.g. `ws://<relay-host>:8765` on
    your WiFi, or your Tailscale relay), device ID and pairing code from
    the PC host, tap **Connect**, approve on the PC.
 

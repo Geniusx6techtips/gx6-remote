@@ -1,4 +1,4 @@
-# GX6 Remote — connect from outside home
+# Reach GX6 — connect from outside home
 
 Created by GeniusX6 (Adhip Pandey). Completely free and unlimited.
 

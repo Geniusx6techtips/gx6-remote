@@ -1,4 +1,4 @@
-// GX6 Remote — in-app updater, pure logic (v1.6).
+// Reach GX6 — in-app updater, pure logic (v1.6).
 //
 // Version comparison, GitHub "latest release" JSON parsing, APK asset
 // selection and release-notes summarising. Deliberately free of Android
@@ -50,11 +50,11 @@ object UpdateLogic {
     fun isNewer(latest: String, current: String): Boolean =
         (compareVersions(latest, current) ?: 0) > 0
 
-    // GX6 Remote releases carry several assets (.deb, .exe, .ps1,
+    // Reach GX6 releases carry several assets (.deb, .exe, .ps1,
     // checksums, the Android APK...). Pick ONLY the Android APK,
     // matching the published naming gx6-remote-vX.Y-release.apk
     // (then any gx6-remote*.apk). Never offer another platform's
-    // installer, and never an unrelated .apk: if no GX6 Remote APK
+    // installer, and never an unrelated .apk: if no Reach GX6 APK
     // is attached, return null so the UI can say so plainly.
     // Only https download URLs count.
     fun selectApkAsset(assets: List<ReleaseAsset>): ReleaseAsset? {

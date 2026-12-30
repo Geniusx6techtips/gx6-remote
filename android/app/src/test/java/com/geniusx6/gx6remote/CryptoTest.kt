@@ -1,4 +1,4 @@
-// GX6 Remote — crypto parity tests vs gx6remote/crypto.py vectors
+// Reach GX6 — crypto parity tests vs gx6remote/crypto.py vectors
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 package com.geniusx6.gx6remote
 

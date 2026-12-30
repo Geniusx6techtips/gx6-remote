@@ -1,4 +1,4 @@
-// GX6 Remote — controller session protocol (Android)
+// Reach GX6 — controller session protocol (Android)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 // Same wire protocol as gx6remote/client.py + controller/index.html:
 // request_session -> waiting_approval -> session_established -> E2E

@@ -1,4 +1,4 @@
-"""GX6 Remote Python controller client (used by the demo and tests;
+"""Reach GX6 Python controller client (used by the demo and tests;
 the browser controller in controller/index.html speaks the same protocol).
 
 Credit: GeniusX6 (Adhip Pandey). MIT licence.

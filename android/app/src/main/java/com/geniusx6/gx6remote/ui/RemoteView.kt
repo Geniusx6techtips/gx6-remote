@@ -1,4 +1,4 @@
-// GX6 Remote — remote screen canvas + touch modes (Android)
+// Reach GX6 — remote screen canvas + touch modes (Android)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 package com.geniusx6.gx6remote.ui
 
@@ -35,20 +35,21 @@ class RemoteView(context: Context) : View(context) {
     private val density = context.resources.displayMetrics.density
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     // Brand cursor: white halo + green ring + red centre dot, readable
-    // on any remote desktop (light or dark).
+    // on any remote desktop. These paints sit on the always-dark video
+    // letterbox, so they use fixed on-dark colours in both app themes.
     private val cursorHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; style = Paint.Style.STROKE
         strokeWidth = 5f * density }
     private val cursorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Gx.Color.brandGreenBright; style = Paint.Style.STROKE
+        color = 0xFF3ECF97.toInt(); style = Paint.Style.STROKE
         strokeWidth = 2.5f * density }
     private val cursorDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Gx.Color.brandRed; style = Paint.Style.FILL }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Gx.Color.textSecondary; textSize = 17f * density
+        color = 0xFFB8BEC9.toInt(); textSize = 17f * density
         textAlign = Paint.Align.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD }
     private val subTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Gx.Color.textMuted; textSize = 13f * density
+        color = 0xFF9AA3B2.toInt(); textSize = 13f * density
         textAlign = Paint.Align.CENTER }
 
     init {

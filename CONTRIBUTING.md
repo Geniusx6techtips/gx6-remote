@@ -1,4 +1,4 @@
-# Contributing to GX6 Remote
+# Contributing to Reach GX6
 
 Created by GeniusX6 (Adhip Pandey).
 
@@ -100,7 +100,7 @@ gold, particularly:
   IPv6, captive portals — connection success/failure with logs
   (redact keys, pairing codes, and personal data before sharing).
 
-A good bug report includes: GX6 Remote version/commit, host and
+A good bug report includes: Reach GX6 version/commit, host and
 controller OS + version, direct or relayed, steps to reproduce,
 expected vs actual, and relevant log excerpts with secrets removed.
 
@@ -126,7 +126,7 @@ expected vs actual, and relevant log excerpts with secrets removed.
 
 The code is MIT: fork it, embed it, sell support around it, build a
 business on it — commercial use is explicitly fine. The **name**
-"GX6 Remote" (and GeniusX6) identifies this project and its official
+"Reach GX6" (and GeniusX6) identifies this project and its official
 releases: forks and redistributions must use their own name and must
 not imply endorsement by GeniusX6 (Adhip Pandey), particularly if they
 add limits, accounts, telemetry, or stealth features this project

@@ -1,4 +1,4 @@
-// GX6 Remote — Android controller (native Kotlin Views, no third-party libraries)
+// Reach GX6 — Android controller (native Kotlin Views, no third-party libraries)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 plugins {
     id("com.android.application")
@@ -13,8 +13,8 @@ android {
         applicationId = "com.geniusx6.gx6remote"
         minSdk = 26          // Android 8.0+ (WebView + TLS 1.2 baseline)
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
     }
 
     buildTypes {

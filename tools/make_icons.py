@@ -4,7 +4,7 @@
 Family system (sampled from the GeniusX6 avatar):
 near-black field, red G / green X, and the logo's diagonal slash as the
 shared motif. Each app gets one bold, distinct glyph readable at 48px:
-  GX6 Remote    display + cursor
+  Reach GX6    display + cursor
   WatchTower    eye on a crenellated tower
   GX6 Turbo     speed bolt + streaks
   GX6 Assistant chat bubble + spark
@@ -253,7 +253,7 @@ def glyph_assistant():
     return img
 
 APPS = {
-    "remote":     ("GX6 Remote",    glyph_remote,     GREEN_B),
+    "remote":     ("Reach GX6",    glyph_remote,     GREEN_B),
     "watchtower": ("WatchTower",    glyph_watchtower, RED_B),
     "turbo":      ("GX6 Turbo",     glyph_turbo,      GREEN_B),
     "assistant":  ("GX6 Assistant", glyph_assistant,  RED_B),

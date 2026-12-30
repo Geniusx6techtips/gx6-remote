@@ -1,4 +1,4 @@
-// GX6 Remote — in-app updater logic tests (plain JVM, no Android)
+// Reach GX6 — in-app updater logic tests (plain JVM, no Android)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 // Run: kotlinc UpdateLogic.kt UpdateLogicTest.kt -include-runtime -d /tmp/u.jar && java -jar /tmp/u.jar
 package com.geniusx6.gx6remote
@@ -23,7 +23,7 @@ fun main() {
     check("clean v1.6.0", UpdateLogic.cleanVersion("v1.6.0"), "1.6.0")
 
     // Asset selection: releases carry .deb/.exe/.ps1/checksums too —
-    // ONLY the GX6 Remote Android APK may ever be picked.
+    // ONLY the Reach GX6 Android APK may ever be picked.
     fun asset(name: String) = ReleaseAsset(
         name, "https://github.com/Geniusx6techtips/gx6-remote/releases/download/v1.7.0/$name", 1000)
     val mixed = listOf(
@@ -48,7 +48,7 @@ fun main() {
 
     // Full GitHub latest-release JSON parse (mixed assets, notes).
     val json = """
-        {"tag_name":"v1.7.0","name":"GX6 Remote v1.7.0 — faster",
+        {"tag_name":"v1.7.0","name":"Reach GX6 v1.7.0 — faster",
          "body":"## What's new\n- **Faster** frames\n- Bug fixes\n\nDownload the APK below.",
          "assets":[
            {"name":"gx6-remote_1.7.0_all.deb","size":5000,

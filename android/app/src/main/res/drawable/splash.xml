@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GX6 Remote splash: GX6 display+cursor icon centred on brand near-black.
+<!-- Reach GX6 splash: GX6 display+cursor icon centred on brand near-black.
      Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/gx_bg"/>

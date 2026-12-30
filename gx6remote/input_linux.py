@@ -1,4 +1,4 @@
-"""Linux input injection for the GX6 Remote host. Standard library only.
+"""Linux input injection for the Reach GX6 host. Standard library only.
 
 Credit: GeniusX6 (Adhip Pandey). MIT licence.
 
@@ -136,7 +136,7 @@ class UinputSink:
                 pass
         absmax = [0] * 64
         absmax[ABS_X] = absmax[ABS_Y] = ABS_MAX
-        dev = struct.pack("<80sHHHHI", b"GX6 Remote virtual input",
+        dev = struct.pack("<80sHHHHI", b"Reach GX6 virtual input",
                           0x03, 0x1234, 0x5678, 1, 0)
         dev += struct.pack("<64i", *absmax)
         dev += struct.pack("<64i", *([0] * 64)) * 3

@@ -3,82 +3,213 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GX6 Remote — free remote desktop</title>
+<meta name="color-scheme" content="light dark">
+<title>Reach GX6 — free remote desktop</title>
+<!-- Reach GX6 web controller — GX design system (v1.7 light+dark polish).
+     Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence.
+     Same tokens as the Android app (ui/DesignTokens.kt): brand red/green,
+     48px touch targets, AA contrast in both themes, subtle motion that
+     honours prefers-reduced-motion. Original artwork/copy only. -->
 <style>
-  :root { color-scheme: dark; }
-  body { font-family: system-ui, sans-serif; background:#0d1220; color:#e8edf8;
-         margin:0; padding:14px; }
-  h1 { font-size:20px; margin:0 0 2px; }
-  .sub { color:#9fb0d0; font-size:13px; margin-bottom:12px; }
-  .warn { background:#4a1414; border:1px solid #c0392b; border-radius:8px;
-          padding:10px 12px; font-size:14px; margin-bottom:12px; }
-  .card { background:#161e33; border:1px solid #2a3860; border-radius:10px;
-          padding:12px; margin-bottom:12px; }
-  label { display:block; font-size:13px; color:#9fb0d0; margin:8px 0 3px; }
-  input, textarea { width:100%; box-sizing:border-box; background:#0d1220;
-    color:#e8edf8; border:1px solid #2a3860; border-radius:6px; padding:9px;
-    font-size:16px; }
-  button { background:#2563eb; color:#fff; border:0; border-radius:7px;
-    padding:10px 14px; font-size:15px; margin:8px 6px 0 0; cursor:pointer; }
-  button.danger { background:#b91c1c; }
-  button.ghost { background:#2a3860; }
-  #screenWrap { background:#000; border-radius:10px; overflow:hidden;
-    touch-action:none; }
-  canvas { width:100%; display:block; }
-  #status { font-size:14px; margin:8px 0; }
-  #log { font-size:12px; color:#9fb0d0; white-space:pre-wrap; max-height:140px;
-    overflow:auto; }
-  .row { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+  :root{
+    --bg:#f4f5f7; --surface:#ffffff; --elevated:#eef0f3; --border:#d8dce3;
+    --border-strong:#7a8494; --text:#14161a; --text-2:#3e4654; --muted:#5a6373;
+    --red:#e31b23; --red-dark:#b30f18; --red-text:#c8102e;
+    --green:#1e7a55; --green-text:#146c43; --danger:#b42318;
+    --error-fill:#fdecea; --error-text:#7a1f1a;
+    --ok-fill:#e6f4ea; --ok-text:#0f5132; --tip-fill:#e6f4ea; --tip-text:#0f3d2e;
+    --radius:20px; --radius-md:12px; --radius-lg:16px;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0b0b0d; --surface:#16181d; --elevated:#1e2128; --border:#2a2e37;
+      --border-strong:#3a404d; --text:#f5f7fa; --text-2:#b8bec9; --muted:#9aa3b2;
+      --red-text:#f04a52; --green:#2fa97c; --green-text:#3ecf97; --danger:#ff6b6b;
+      --error-fill:#2a1215; --error-text:#ffd7d7;
+      --ok-fill:#0f241b; --ok-text:#cff5e2; --tip-fill:#12241c; --tip-text:#d9f5e7;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0b0b0d; --surface:#16181d; --elevated:#1e2128; --border:#2a2e37;
+    --border-strong:#3a404d; --text:#f5f7fa; --text-2:#b8bec9; --muted:#9aa3b2;
+    --red-text:#f04a52; --green:#2fa97c; --green-text:#3ecf97; --danger:#ff6b6b;
+    --error-fill:#2a1215; --error-text:#ffd7d7;
+    --ok-fill:#0f241b; --ok-text:#cff5e2; --tip-fill:#12241c; --tip-text:#d9f5e7;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);
+    color:var(--text);margin:0;padding:20px;line-height:1.45}
+  main{max-width:880px;margin:0 auto}
+  header{display:flex;align-items:flex-start;gap:12px}
+  header .grow{flex:1}
+  h1{font-size:28px;margin:0;letter-spacing:-.02em}
+  h1 .g{color:var(--red-text)} h1 .x{color:var(--green-text)}
+  .sub{color:var(--text-2);font-size:14px;margin:4px 0 16px}
+  .chip{display:inline-block;background:var(--surface);border:1px solid var(--border);
+    color:var(--green-text);border-radius:999px;padding:6px 12px;font-size:12px;
+    font-weight:700;letter-spacing:.04em;margin-bottom:12px}
+  .warn{background:var(--error-fill);border:1px solid var(--red);
+    color:var(--error-text);border-radius:var(--radius-lg);
+    padding:14px 16px;font-size:14px;margin-bottom:16px}
+  .card{background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius);padding:20px;margin-bottom:16px;
+    box-shadow:0 2px 10px rgba(0,0,0,.08);animation:rise .36s ease both}
+  .card h2{font-size:17px;margin:0 0 4px}
+  .card .hint{color:var(--text-2);font-size:14px;margin:0 0 8px}
+  label{display:block;font-size:13px;font-weight:600;color:var(--text-2);margin:14px 0 6px}
+  input,textarea{width:100%;background:var(--elevated);color:var(--text);
+    border:1px solid var(--border-strong);border-radius:var(--radius-md);
+    padding:12px 14px;font-size:16px;min-height:48px}
+  input:focus,textarea:focus{outline:2px solid var(--green);outline-offset:1px}
+  button{background:var(--elevated);color:var(--text);border:1px solid var(--border);
+    border-radius:var(--radius-lg);padding:12px 18px;font-size:15px;font-weight:700;
+    min-height:48px;min-width:48px;margin:10px 8px 0 0;cursor:pointer;
+    transition:transform .12s ease,background .2s ease}
+  button:active{transform:scale(.97)}
+  button.primary{background:linear-gradient(135deg,var(--red),var(--red-dark));
+    color:#fff;border-color:transparent;font-size:17px;width:100%;margin-right:0}
+  button.active{background:var(--green);color:#fff;border-color:transparent}
+  button.danger{background:var(--elevated);color:var(--danger);border-color:var(--red)}
+  button.ghost{background:transparent;border-color:transparent;color:var(--text-2)}
+  button:disabled{opacity:.6;cursor:wait}
+  :focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  #screenWrap{background:#060607;border:1px solid var(--border);
+    border-radius:var(--radius-lg);overflow:hidden;touch-action:none}
+  canvas{width:100%;display:block}
+  .empty{color:#b8bec9;text-align:center;padding:48px 20px;font-size:15px}
+  .empty strong{color:#f5f7fa;display:block;font-size:17px;margin-bottom:6px}
+  #status{font-size:14px;margin:14px 0 0;padding:12px 14px;border-radius:var(--radius-md);
+    background:var(--elevated);border:1px solid var(--border);color:var(--text)}
+  #status[data-kind="error"]{background:var(--error-fill);color:var(--error-text);
+    border-color:var(--red)}
+  #status[data-kind="ok"]{background:var(--ok-fill);color:var(--ok-text);
+    border-color:var(--green)}
+  #status[data-kind="loading"]::before{content:"";display:inline-block;width:14px;
+    height:14px;margin-right:8px;vertical-align:-2px;border-radius:50%;
+    border:2px solid var(--border);border-top-color:var(--green-text);
+    animation:spin .8s linear infinite}
+  #log{font-size:12px;color:var(--muted);white-space:pre-wrap;max-height:140px;
+    overflow:auto;margin-top:8px}
+  .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .tip{background:var(--tip-fill);border:1px solid var(--green);color:var(--tip-text);
+    border-radius:var(--radius);padding:16px;margin-bottom:16px;animation:rise .36s ease both}
+  .tip h2{font-size:15px;margin:0 0 4px}
+  .tip p{margin:0;font-size:14px}
+  .tip .row{justify-content:flex-end}
+  details{background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius-lg);padding:4px 16px;margin-bottom:10px}
+  summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+  details p{color:var(--text-2);font-size:14px}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin:24px 0 8px}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
 </style>
 </head>
 <body>
-<h1>GX6 Remote</h1>
-<div class="sub">Free forever. No accounts, no time limits, no paywalls.
-End-to-end encrypted — the relay only forwards ciphertext.
-By GeniusX6 (Adhip Pandey), MIT licence.</div>
+<main>
+<header>
+  <div class="grow">
+    <h1>Reach <span class="g">G</span><span class="x">X</span>6</h1>
+    <p class="sub">Free forever. No accounts, no time limits, no paywalls.
+    End-to-end encrypted — the relay only forwards ciphertext.
+    By GeniusX6 (Adhip Pandey), MIT licence.</p>
+  </div>
+  <button id="themeBtn" class="ghost" type="button"
+    aria-label="Appearance: system. Tap to change.">Appearance: System</button>
+</header>
+<span class="chip">COMPLETELY FREE · UNLIMITED · OPEN SOURCE</span>
 
-<div class="warn"><strong>STOP — anti-scam warning.</strong>
-If someone phoned or messaged you and told you to install GX6 Remote or read
+<div class="warn" role="alert"><strong>STOP — anti-scam warning.</strong>
+If someone phoned or messaged you and told you to install Reach GX6 or read
 out a code, this is a scam. Hang up. Real banks, police and tech companies
 never ask for remote access. Only connect if <em>you</em> started this.</div>
 
-<div class="card" id="connectCard">
-  <label>Relay address</label>
-  <input id="relay" autocomplete="off">
-  <label>Device ID (from the host computer)</label>
-  <input id="device" placeholder="GX6-XXXX-XXXX" autocomplete="off">
-  <label>6-digit pairing code</label>
-  <input id="code" inputmode="numeric" maxlength="6" placeholder="123456"
-         autocomplete="one-time-code">
-  <button id="connectBtn">Connect</button>
-  <div id="status">Not connected.</div>
+<div class="tip" id="tipCard" hidden>
+  <h2>Tip: keyboard &amp; privacy</h2>
+  <p>After connecting, turn Keyboard on and click the picture to type on the
+  PC. Privacy blank hides the PC screen from people in the room while you
+  keep control. Kill ends the session instantly.</p>
+  <div class="row">
+    <button id="tipLater" class="ghost" type="button">Show next time</button>
+    <button id="tipGotIt" class="active" type="button">Got it</button>
+  </div>
 </div>
 
-<div class="card" id="sessionCard" hidden>
-  <div id="screenWrap"><canvas id="screen" width="960" height="540"
-       tabindex="0"></canvas></div>
-  <div class="row">
-    <button id="kbdBtn" class="ghost">Keyboard: off</button>
-    <button id="privacyBtn" class="ghost">Privacy blank</button>
-    <button id="killBtn" class="danger">Kill session</button>
-    <button id="disconnectBtn" class="ghost">Disconnect</button>
+<section class="card" id="connectCard" aria-labelledby="connectTitle">
+  <h2 id="connectTitle">Connect to your PC</h2>
+  <p class="hint">Enter the relay, device ID and pairing code shown on the PC host.</p>
+  <label for="relay">Relay address</label>
+  <input id="relay" autocomplete="off">
+  <label for="device">Device ID (from the host computer)</label>
+  <input id="device" placeholder="GX6-XXXX-XXXX" autocomplete="off">
+  <label for="code">6-digit pairing code</label>
+  <input id="code" inputmode="numeric" maxlength="6" placeholder="123456"
+         autocomplete="one-time-code">
+  <button id="connectBtn" class="primary" type="button">Connect</button>
+  <div id="status" role="status" aria-live="polite">Not connected.</div>
+</section>
+
+<section class="card" id="sessionCard" hidden aria-label="Remote session">
+  <div id="screenWrap">
+    <div class="empty" id="screenEmpty"><strong>Waiting for screen…</strong>
+    Connected. The PC picture will appear here.</div>
+    <canvas id="screen" width="960" height="540" tabindex="0" hidden
+      aria-label="Remote PC screen. Click or touch to control the PC."></canvas>
   </div>
-  <label>Type text to host</label>
+  <div class="row">
+    <button id="kbdBtn" type="button" aria-pressed="false">Keyboard: off</button>
+    <button id="privacyBtn" type="button" aria-pressed="false">Privacy blank</button>
+    <button id="killBtn" class="danger" type="button">Kill session</button>
+    <button id="disconnectBtn" class="ghost" type="button">Disconnect</button>
+  </div>
+  <label for="typeText">Type text to host</label>
   <div class="row"><input id="typeText" style="flex:1" placeholder="Hello GX6">
-    <button id="typeBtn">Send text</button></div>
-  <label>Clipboard to host</label>
+    <button id="typeBtn" class="active" type="button">Send text</button></div>
+  <label for="clipText">Clipboard to host</label>
   <textarea id="clipText" rows="2"></textarea>
-  <button id="clipBtn" class="ghost">Send clipboard</button>
-  <label>Send a file to host inbox</label>
+  <button id="clipBtn" type="button">Send clipboard</button>
+  <label for="fileInput">Send a file to host inbox</label>
   <input type="file" id="fileInput">
-  <button id="fileBtn" class="ghost">Upload file</button>
-</div>
-<div id="log"></div>
+  <button id="fileBtn" type="button">Upload file</button>
+</section>
+
+<details>
+  <summary>Settings &amp; appearance</summary>
+  <p>Appearance follows your system light/dark setting by default — use the
+  Appearance button at the top to pick System, Light or Dark. The choice is
+  remembered on this device only. The remote picture always stays on a dark
+  background. <button id="tipsReset" class="ghost" type="button">Show tips again</button></p>
+</details>
+<details>
+  <summary>About Reach GX6</summary>
+  <p>Same app, new name: Reach GX6 (was GX6 Remote). Created by GeniusX6 (Adhip Pandey). Completely free and unlimited:
+  no tiers, no device or session limits, no account, no commercial-use
+  detection. Open source under the MIT licence. Reach GX6 is an
+  independent, unofficial app, not affiliated with or endorsed by Apple,
+  Google, Samsung, Microsoft, or the Home Assistant project; product names
+  are used only to describe compatibility.</p>
+</details>
+<details>
+  <summary>Open-source licences</summary>
+  <p>Reach GX6's own code and artwork: MIT licence, Copyright (c) 2026
+  GeniusX6 (Adhip Pandey). This page bundles no third-party libraries —
+  the encryption is original code in this file. Full list:
+  THIRD-PARTY-LICENSES.md in the Reach GX6 repository.</p>
+</details>
+<div id="log" aria-label="Session log"></div>
+<footer>Created by GeniusX6 (Adhip Pandey) · Reach GX6 · MIT licence</footer>
+</main>
 
 <script>
 "use strict";
 // GX6-CRYPTO-BEGIN
-/* Pure-JS E2E crypto for GX6 Remote: X25519 (RFC 7748), HKDF-SHA256
+/* Pure-JS E2E crypto for Reach GX6: X25519 (RFC 7748), HKDF-SHA256
    (RFC 5869), ChaCha20-Poly1305 (RFC 8439). No WebCrypto dependency, so it
    also works on plain-http LAN relays where crypto.subtle is unavailable.
    Verified against the Python core with shared test vectors (tests/). */
@@ -320,7 +451,45 @@ if (typeof module !== "undefined" && module.exports) module.exports = GX6Crypto;
 // ------------------------------------------------------------ controller UI
 const $ = (id) => document.getElementById(id);
 const log = (msg) => { $("log").textContent += msg + "\n"; };
-const setStatus = (msg) => { $("status").textContent = msg; };
+const setStatus = (msg, kind) => {
+  const el = $("status"); el.textContent = msg;
+  if (kind) el.dataset.kind = kind; else delete el.dataset.kind;
+};
+// Appearance: System (default) / Light / Dark, remembered locally.
+const themeModes = ["system", "light", "dark"];
+const applyTheme = (mode) => {
+  if (mode === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = mode;
+  const label = mode[0].toUpperCase() + mode.slice(1);
+  $("themeBtn").textContent = "Appearance: " + label;
+  $("themeBtn").setAttribute("aria-label",
+    "Appearance: " + label + ". Tap to change.");
+};
+let themeMode = localStorage.getItem("gx6-theme") || "system";
+if (!themeModes.includes(themeMode)) themeMode = "system";
+applyTheme(themeMode);
+$("themeBtn").onclick = () => {
+  themeMode = themeModes[(themeModes.indexOf(themeMode) + 1) % 3];
+  localStorage.setItem("gx6-theme", themeMode); applyTheme(themeMode);
+};
+// One-time tip: Got it = never again, Show next time = this visit only.
+if (!localStorage.getItem("gx6-tip-session-done")) $("tipCard").hidden = false;
+$("tipGotIt").onclick = () => {
+  localStorage.setItem("gx6-tip-session-done", "1"); $("tipCard").hidden = true;
+};
+$("tipLater").onclick = () => { $("tipCard").hidden = true; };
+$("tipsReset").onclick = () => {
+  localStorage.removeItem("gx6-tip-session-done"); $("tipCard").hidden = false;
+};
+// Offline state, plainly, without losing what was typed.
+const reflectOnline = () => {
+  if (!navigator.onLine) setStatus(
+    "You're offline. Reconnect to Wi-Fi or mobile data, then tap Connect.",
+    "error");
+};
+addEventListener("offline", reflectOnline);
+addEventListener("online", () => setStatus("Back online. Ready to connect.", "ok"));
+reflectOnline();
 $("relay").value = (location.protocol === "https:" ? "wss://" : "ws://") +
                    location.host;
 
@@ -354,8 +523,13 @@ $("connectBtn").onclick = () => {
   const relay = $("relay").value.trim().replace(/\/$/, "");
   const device = $("device").value.trim();
   const code = $("code").value.trim();
-  if (!device || code.length !== 6) { setStatus("Enter device ID and 6-digit code."); return; }
-  setStatus("Connecting…");
+  if (!navigator.onLine) { reflectOnline(); return; }
+  if (!device || code.length !== 6) {
+    setStatus("Enter the device ID and 6-digit pairing code from the PC host.",
+      "error"); return;
+  }
+  $("connectBtn").disabled = true;
+  setStatus("Connecting…", "loading");
   ws = new WebSocket(`${relay}/ws?role=controller&device=${encodeURIComponent(device)}`);
   ws.binaryType = "arraybuffer";
   ws.onopen = () => ws.send(JSON.stringify({
@@ -368,7 +542,7 @@ $("connectBtn").onclick = () => {
       const msg = JSON.parse(ev.data);
       if (msg.type === "waiting_approval") {
         setStatus("Waiting for host approval (cooling-off " +
-                  msg.cooling_off_seconds + "s). " + msg.anti_scam);
+                  msg.cooling_off_seconds + "s). " + msg.anti_scam, "loading");
       } else if (msg.type === "session_established") {
         const hostPub = GX6Crypto.b64decode(msg.host_pubkey);
         const shared = GX6Crypto.x25519(privKey, hostPub);
@@ -376,12 +550,15 @@ $("connectBtn").onclick = () => {
           shared, hostPub, pubKey, "controller");
         sessionId = msg.session_id;
         $("sessionCard").hidden = false;
-        setStatus("Connected — end-to-end encrypted. Relay sees only ciphertext.");
+        $("screenEmpty").hidden = false; $("screen").hidden = true;
+        $("connectBtn").disabled = false;
+        setStatus("Connected — end-to-end encrypted. Relay sees only ciphertext.",
+          "ok");
         sendEncrypted({ type: "hello", controller_id: "web" });
       } else if (msg.type === "session_closed" || msg.type === "error" ||
                  msg.type === "session_rejected") {
-        setStatus("Session ended: " + (msg.reason || msg.error || ""));
-        $("sessionCard").hidden = true;
+        setStatus("Session ended: " + (msg.reason || msg.error || ""), "error");
+        $("sessionCard").hidden = true; $("connectBtn").disabled = false;
       }
       log(ev.data.slice(0, 200));
       return;
@@ -395,8 +572,10 @@ $("connectBtn").onclick = () => {
       else log("Host: " + JSON.stringify(header));
     } catch (err) { log("Decrypt error: " + err.message); }
   };
-  ws.onclose = () => setStatus("Disconnected.");
-  ws.onerror = () => setStatus("Connection error (is the relay running?).");
+  ws.onclose = () => { $("connectBtn").disabled = false;
+    if ($("sessionCard").hidden) setStatus("Disconnected."); };
+  ws.onerror = () => { $("connectBtn").disabled = false;
+    setStatus("Connection error — is the relay running and reachable?", "error"); };
 };
 
 let lastObjectUrl = null;
@@ -407,6 +586,7 @@ function drawFrame(jpegBytes) {
   img.onload = () => {
     const canvas = $("screen");
     if (canvas.width !== img.width) { canvas.width = img.width; canvas.height = img.height; }
+    $("screenEmpty").hidden = true; canvas.hidden = false;
     canvas.getContext("2d").drawImage(img, 0, 0);
     URL.revokeObjectURL(url);
   };
@@ -456,6 +636,8 @@ let lastTouch = { x: 0.5, y: 0.5 };
 $("kbdBtn").onclick = () => {
   keyboardOn = !keyboardOn;
   $("kbdBtn").textContent = "Keyboard: " + (keyboardOn ? "on" : "off");
+  $("kbdBtn").setAttribute("aria-pressed", String(keyboardOn));
+  $("kbdBtn").classList.toggle("active", keyboardOn);
   if (keyboardOn) canvas.focus();
 };
 for (const [name, down] of [["keydown", true], ["keyup", false]]) {
@@ -476,6 +658,7 @@ $("privacyBtn").onclick = () => {
   privacyOn = !privacyOn;
   sendEncrypted({ type: "privacy", blank: privacyOn });
   $("privacyBtn").textContent = privacyOn ? "Show screen" : "Privacy blank";
+  $("privacyBtn").setAttribute("aria-pressed", String(privacyOn));
 };
 $("killBtn").onclick = () => { sendEncrypted({ type: "kill" }); log("Kill sent."); };
 $("disconnectBtn").onclick = () => { if (ws) ws.close(); };

@@ -1,4 +1,4 @@
-// GX6 Remote — small UI builders on top of the design tokens (Android)
+// Reach GX6 — small UI builders on top of the design tokens (Android)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 // Native Views only, no third-party libraries. All colours/sizes come from
 // DesignTokens.kt (object Gx) — no magic values in screens.
@@ -10,6 +10,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
+import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.DecelerateInterpolator
@@ -48,7 +49,9 @@ fun Context.primaryGradient(radiusDp: Int = Gx.Radius.lg): GradientDrawable =
 /** Subtle vertical canvas gradient for the connect screen. */
 fun Context.canvasGradient(): GradientDrawable = GradientDrawable(
     GradientDrawable.Orientation.TOP_BOTTOM,
-    intArrayOf(0xFF141419.toInt(), Gx.Color.bg, Gx.Color.bgDeep),
+    // Light theme fades white -> app bg; dark fades raised -> letterbox.
+    if (Gx.Color.isDark) intArrayOf(Gx.Color.canvasTop, Gx.Color.bg, Gx.Color.bgDeep)
+    else intArrayOf(Gx.Color.canvasTop, Gx.Color.bg, Gx.Color.bg),
 )
 
 /**
@@ -93,6 +96,7 @@ fun Button.setTopIcon(resId: Int, tint: Int, sizeDp: Int = Gx.Size.icon) {
  * long-presses and accessibility actions behave exactly as before.
  */
 fun View.pressFeedback() {
+    if (context.reducedMotion()) return
     setOnTouchListener { v, e ->
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> v.animate()
@@ -105,8 +109,16 @@ fun View.pressFeedback() {
     }
 }
 
-/** Entrance: fade + gentle rise. [delayMs] staggers sibling sections. */
+/** True when the user turned animations off system-wide (a11y). */
+fun Context.reducedMotion(): Boolean = try {
+    Settings.Global.getFloat(contentResolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+} catch (_: Exception) { false }
+
+/** Entrance: fade + gentle rise. [delayMs] staggers sibling sections.
+ *  Instant (no motion) when the system animator scale is off. */
 fun View.fadeSlideIn(delayMs: Long = 0) {
+    if (context.reducedMotion()) { alpha = 1f; translationY = 0f; return }
     alpha = 0f
     translationY = context.dp(14).toFloat()
     animate().alpha(1f).translationY(0f)
@@ -118,6 +130,7 @@ fun View.fadeSlideIn(delayMs: Long = 0) {
 
 /** Panel entrance: slide up from just below its resting place + fade. */
 fun View.slideUpIn() {
+    if (context.reducedMotion()) { alpha = 1f; translationY = 0f; return }
     alpha = 0f
     translationY = context.dp(24).toFloat()
     animate().alpha(1f).translationY(0f)
@@ -136,3 +149,16 @@ fun stateTint(on: Int, off: Int): ColorStateList = ColorStateList(
     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
     intArrayOf(on, off),
 )
+
+/** Gentle dismissal: fade + slight drop, then GONE (tips, banners).
+ *  Instant when reduced motion is on; [after] runs either way. */
+fun View.fadeOutGone(after: () -> Unit = {}) {
+    if (context.reducedMotion() || visibility != View.VISIBLE) {
+        visibility = View.GONE; alpha = 1f; translationY = 0f; after(); return
+    }
+    animate().alpha(0f).translationY(context.dp(8).toFloat())
+        .setDuration(Gx.Motion.normal)
+        .withEndAction {
+            visibility = View.GONE; alpha = 1f; translationY = 0f; after()
+        }.start()
+}

@@ -2,15 +2,61 @@
 
 Created by GeniusX6 (Adhip Pandey).
 
-All notable changes to GX6 Remote are documented here. The format is
+All notable changes to Reach GX6 are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the project aims to follow [Semantic Versioning](https://semver.org/)
 once v1.0.0 is released. Until then, 0.x releases may change the wire
 protocol between versions; the changelog will say so when they do.
 
-GX6 Remote is completely free and unlimited at every version: no tiers,
+Reach GX6 is completely free and unlimited at every version: no tiers,
 no device/session limits, no account, no commercial-use detection.
 A changelog entry will never announce a paywall.
+
+## [1.7.0] — 2026-12-30
+
+**Same app, new name: Reach GX6** (was GX6 Remote). Display name only — same icon, Android package, signing key, GitHub repo and updater asset file names, so existing installs update in place and keep settings, recents and pairing.
+
+Professional polish release: light + dark GX design system on Android
+and the PC host web controller, a tidy Settings screen, one-time tips,
+and clearer loading/empty/error/offline states. No protocol, crypto,
+pairing or updater changes — same free, unlimited Reach GX6.
+
+### Changed
+- **Renamed to Reach GX6** everywhere it is displayed: Android app label and titles, PC host/CLI and web controller, README, What's new, release notes and the F-Droid title. Package (`com.geniusx6.gx6remote`), signer, repo (`Geniusx6techtips/gx6-remote`), command (`gx6-remote`), data folder and updater asset names (`gx6-remote-v1.7-release.apk`, `gx6-remote_1.7.0_all.deb`) are unchanged. Entries below 1.7 keep the old name they shipped under.
+- **Light + dark themes (Android):** Appearance follows the phone's
+  system setting by default, or pick System / Light / Dark in the new
+  Settings screen (top-right sliders icon, also in Help/About). One GX
+  design system in both themes — same bars, cards, buttons, type and
+  spacing, AA contrast (≥ 4.5:1) in both palettes, 48dp touch targets.
+  The remote picture always stays on a dark letterbox so it is never
+  washed out. Splash/status/navigation bars follow the theme.
+- **Settings / About / licences tidied:** one Settings screen for
+  Appearance, tips, Check for updates, What's new, About and
+  Open-source licences; Help and About link into the same screens.
+- **One-time dismissible tips:** a tip card on the connect screen and
+  the session screen with **Got it** (never again) / **Show next time**
+  (this launch only). Settings → "Show tips again" brings them back.
+- **Loading / empty / error / offline states:** connecting disables the
+  form with a spinner banner; banners are dismissible and theme-aware;
+  the empty Recent devices state stays; a clear offline message shows
+  on the connect screen and blocks Connect until the phone is back
+  online (saved PCs are untouched).
+- **Motion + accessibility:** subtle fade/slide/press/dismiss animation
+  throughout, all of it honouring the phone's animator-scale
+  (reduced-motion) setting; headings, content descriptions, live-region
+  banners/tips and 48dp targets audited across bars/cards/buttons.
+- **PC host web controller, same polish:** GX tokens replace the old
+  blue styling — light/dark (system by default, Appearance button
+  remembers System/Light/Dark), cards, 48px targets, focus rings,
+  aria-live status with loading/error/success/offline kinds, a
+  "Waiting for screen…" empty state, the same Got it / Show next time
+  tip, and tidy Settings/About/licences sections. Crypto, protocol and
+  session behaviour are unchanged.
+
+### Notes
+- Android 1.7 (versionCode 8), host/CLI 1.7.0. Updates keep settings,
+  recents and pairing exactly as before. Credit: GeniusX6
+  (Adhip Pandey). Independent, unofficial app — see README disclaimer.
 
 ## [1.6.0] — 2026-12-29
 

@@ -1,5 +1,5 @@
 @echo off
-rem GX6 Remote - Windows host build script
+rem Reach GX6 - Windows host build script
 rem Copyright (c) 2026 GeniusX6 (Adhip Pandey) - MIT licence
 rem
 rem Requires Visual Studio 2022 with the "Desktop development with C++"

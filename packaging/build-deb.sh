@@ -1,5 +1,5 @@
 #!/bin/sh
-# GX6 Remote — build a Debian/Ubuntu .deb package
+# Reach GX6 — build a Debian/Ubuntu .deb package
 # Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 # Free, unlimited, open-source remote desktop. No account, no session cap.
 #
@@ -7,7 +7,7 @@
 #   packaging/build-deb.sh [SRC_DIR] [OUT_DIR]
 #     SRC_DIR  repo checkout to package   (default: repo root)
 #     OUT_DIR  where the .deb lands       (default: packaging/dist)
-#   GX6_VERSION=1.6.0 packaging/build-deb.sh
+#   GX6_VERSION=1.7.0 packaging/build-deb.sh
 #
 # Needs dpkg-deb (package: dpkg). No root required to BUILD the .deb;
 # installing it (sudo apt install ./gx6-remote_*.deb) is the user's call.
@@ -17,7 +17,7 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 SRC_DIR="${1:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}"
 OUT_DIR="${2:-$SCRIPT_DIR/dist}"
-VERSION="${GX6_VERSION:-1.6.0}"
+VERSION="${GX6_VERSION:-1.7.0}"
 ARCH="${GX6_ARCH:-all}"   # pure Python + web controller: architecture-free
 PKG="gx6-remote"
 
@@ -67,7 +67,7 @@ if [ -f "$SRC_DIR/LICENSE" ]; then
     cp "$SRC_DIR/LICENSE" "$STAGE/usr/share/doc/gx6-remote/copyright"
 else
     cat > "$STAGE/usr/share/doc/gx6-remote/copyright" <<'EOF'
-GX6 Remote
+Reach GX6
 Copyright (c) 2026 GeniusX6 (Adhip Pandey)
 Licence: MIT — see https://opensource.org/licenses/MIT
 EOF
@@ -75,7 +75,7 @@ fi
 
 cat > "$STAGE/usr/bin/gx6-remote" <<'EOF'
 #!/bin/sh
-# GX6 Remote launcher (Debian package)
+# Reach GX6 launcher (Debian package)
 # Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 GX6_DIR=/usr/lib/gx6-remote
 if [ -f "$GX6_DIR/gx6remote" ] && [ -x "$GX6_DIR/gx6remote" ]; then
@@ -96,7 +96,7 @@ Architecture: $ARCH
 Depends: python3 (>= 3.10)
 Installed-Size: $INSTALLED_KB
 Maintainer: GeniusX6 (Adhip Pandey)
-Description: GX6 Remote — free, unlimited, open-source remote desktop
+Description: Reach GX6 — free, unlimited, open-source remote desktop
  Self-hostable remote desktop with a WebSocket relay, pairing code plus
  host approval, and end-to-end encrypted sessions (X25519 +
  ChaCha20-Poly1305) that the relay cannot read. No account, no session

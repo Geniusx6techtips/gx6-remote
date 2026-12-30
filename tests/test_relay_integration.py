@@ -95,7 +95,7 @@ class TestPairingAndApproval(RelayFixture):
         with urllib.request.urlopen(
                 f"http://127.0.0.1:{self.relay.port}/", timeout=5) as resp:
             body = resp.read().decode()
-        self.assertIn("GX6 Remote", body)
+        self.assertIn("Reach GX6", body)
         self.assertIn("anti-scam", body.lower())
         with urllib.request.urlopen(
                 f"http://127.0.0.1:{self.relay.port}/status", timeout=5) as resp:

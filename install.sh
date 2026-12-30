@@ -1,5 +1,5 @@
 #!/bin/sh
-# GX6 Remote — Linux user-space installer
+# Reach GX6 — Linux user-space installer
 # Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 # Free, unlimited, open-source remote desktop. No account, no session cap.
 #
@@ -46,10 +46,10 @@ if [ -z "$SRC_DIR" ]; then
 Either clone the repo and run ./install.sh from inside it, or set
 GX6_REMOTE_TARBALL_URL to a gx6-remote release .tar.gz and re-run."
     fi
-    command -v curl >/dev/null 2>&1 || die "curl is required to download GX6 Remote"
-    command -v tar  >/dev/null 2>&1 || die "tar is required to unpack GX6 Remote"
+    command -v curl >/dev/null 2>&1 || die "curl is required to download Reach GX6"
+    command -v tar  >/dev/null 2>&1 || die "tar is required to unpack Reach GX6"
     TMP_DIR=$(mktemp -d)
-    say "Downloading GX6 Remote…"
+    say "Downloading Reach GX6…"
     curl -fsSL "$GX6_REMOTE_TARBALL_URL" -o "$TMP_DIR/gx6-remote.tar.gz" \
         || die "download failed: $GX6_REMOTE_TARBALL_URL"
     mkdir -p "$TMP_DIR/src"
@@ -70,10 +70,10 @@ GX6_REMOTE_TARBALL_URL to a gx6-remote release .tar.gz and re-run."
 fi
 
 command -v python3 >/dev/null 2>&1 \
-    || die "python3 is required (GX6 Remote's relay/host is Python). Install python3 and re-run."
+    || die "python3 is required (Reach GX6's relay/host is Python). Install python3 and re-run."
 
 # --- install ----------------------------------------------------------------
-say "Installing GX6 Remote to $INSTALL_DIR"
+say "Installing Reach GX6 to $INSTALL_DIR"
 mkdir -p "$INSTALL_DIR" "$BIN_DIR"
 
 # Refresh our own payload; leave anything else the user put there alone.
@@ -98,7 +98,7 @@ done
 # Python package. Written fresh every run, so re-installs stay consistent.
 cat > "$LAUNCHER" <<EOF
 #!/bin/sh
-# GX6 Remote launcher — installed by install.sh
+# Reach GX6 launcher — installed by install.sh
 # Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 GX6_DIR="$INSTALL_DIR"
 if [ -f "\$GX6_DIR/gx6remote" ] && [ -x "\$GX6_DIR/gx6remote" ]; then

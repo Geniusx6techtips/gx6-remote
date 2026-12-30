@@ -1,52 +1,115 @@
-// GX6 Remote — design tokens (Android, native Views, no third-party libraries)
+// Reach GX6 — design tokens (Android, native Views, no third-party libraries)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 //
-// Single source of truth for the GX6 visual language. Brand colours are
-// sampled from the GX avatar (red "G" ≈ #E03840, green "X" ≈ #309870 on
-// near-black); the primary red is deepened to #E31B23 so white text on it
-// passes WCAG AA (4.7:1). Every text/background pairing used in the app
-// is ≥ 4.5:1 — verified values are noted beside the colours.
-// res/values/colors.xml mirrors the handful of tokens the theme/splash
-// need before Kotlin runs; keep the two in sync.
+// Single source of truth for the GX6 visual language (v1.7: light +
+// dark). Brand colours are sampled from the GX avatar (red "G", green
+// "X"); the primary red is deepened to #E31B23 so white text on it
+// passes WCAG AA (4.7:1) in both themes. Every text/background pairing
+// used in the app is ≥ 4.5:1 in BOTH palettes (light values noted in
+// apply()). Call Gx.Color.apply(dark) before building any screen; the
+// video letterbox stays near-black in both themes so the remote picture
+// is never washed out. res/values/colors.xml + values-night/ mirror the
+// handful of tokens the theme/splash need before Kotlin runs.
 package com.geniusx6.gx6remote.ui
 
 object Gx {
 
-    /** Colours (ARGB ints). Dark theme only, by design. */
+    /**
+     * Colours (ARGB ints). Dynamic: [apply] swaps the whole palette
+     * between the dark and light GX themes. Defaults are dark so any
+     * view built before apply() still looks right on the splash.
+     */
     object Color {
-        // Surfaces — near-black brand canvas, layered cards.
-        val bg = 0xFF0B0B0D.toInt()            // app background
-        val bgDeep = 0xFF060607.toInt()        // session / video letterbox
-        val surface = 0xFF16181D.toInt()       // cards, inputs, panels
-        val surfaceElevated = 0xFF1E2128.toInt() // raised cards, chips, keys
-        val surfacePressed = 0xFF262B35.toInt()
-        val glass = 0xE6121418.toInt()         // HUD bars (90% opaque)
-        val glassPanel = 0xF216181D.toInt()    // slide-up panels (95%)
-        val border = 0xFF2A2E37.toInt()        // hairlines / card stroke
-        val borderStrong = 0xFF3A404D.toInt()  // input stroke, focus ring base
-        val scrim = 0x99000000.toInt()
+        var isDark = true
+            private set
 
-        // Brand — red G, green X, black.
-        val brandRed = 0xFFE31B23.toInt()      // primary actions (white text 4.7:1)
-        val brandRedDark = 0xFFB30F18.toInt()  // gradient end / pressed
-        val brandRedBright = 0xFFF04A52.toInt() // red text/icons on dark (5.4:1)
-        val brandGreen = 0xFF2FA97C.toInt()    // avatar X, deepened for fills
-        val brandGreenBright = 0xFF3ECF97.toInt() // green text/icons on dark (9.9:1)
-        val brandGreenDark = 0xFF1E7A55.toInt() // white text on it: 5.3:1
+        // Surfaces.
+        var bg = 0xFF0B0B0D.toInt()            // app background
+        var bgDeep = 0xFF060607.toInt()        // video letterbox (both themes)
+        var canvasTop = 0xFF141419.toInt()     // connect-screen gradient top
+        var surface = 0xFF16181D.toInt()       // cards, inputs, panels
+        var surfaceElevated = 0xFF1E2128.toInt() // raised cards, chips, keys
+        var surfacePressed = 0xFF262B35.toInt()
+        var glass = 0xE6121418.toInt()         // HUD bars (90% opaque)
+        var glassPanel = 0xF216181D.toInt()    // slide-up panels (95%)
+        var border = 0xFF2A2E37.toInt()        // hairlines / card stroke
+        var borderStrong = 0xFF3A404D.toInt()  // input stroke, focus ring base
+        var scrim = 0x99000000.toInt()
 
-        // Text — all ≥ 4.5:1 on bg and surface.
-        val textPrimary = 0xFFF5F7FA.toInt()   // 16.6:1 on surface
-        val textSecondary = 0xFFB8BEC9.toInt() // 9.5:1 on surface
-        val textMuted = 0xFF9AA3B2.toInt()     // 7.0:1 on surface (hints, captions)
-        val textOnBrand = 0xFFFFFFFF.toInt()
+        // Brand — red G, green X. Fills are shared; "Bright" text/icon
+        // variants deepen on light so they stay ≥ 4.5:1.
+        var brandRed = 0xFFE31B23.toInt()      // primary actions (white 4.7:1)
+        var brandRedDark = 0xFFB30F18.toInt()  // gradient end / pressed
+        var brandRedBright = 0xFFF04A52.toInt() // red text/icons (dark 5.4:1)
+        var brandGreen = 0xFF2FA97C.toInt()    // avatar X, deepened for fills
+        var brandGreenBright = 0xFF3ECF97.toInt() // green text/icons (dark 9.9:1)
+        var brandGreenDark = 0xFF1E7A55.toInt() // white text on it: 5.3:1
 
-        // Semantic.
-        val success = brandGreenBright
-        val danger = 0xFFFF6B6B.toInt()        // danger text/icons on dark (6.4:1)
-        val dangerFill = brandRed              // danger button fill (white 4.7:1)
-        val warning = 0xFFFFB224.toInt()       // 9.9:1 on surface
-        val info = 0xFF6CB8FF.toInt()
-        val disabled = 0xFF4A505C.toInt()
+        // Text — all ≥ 4.5:1 on bg and surface in both themes.
+        var textPrimary = 0xFFF5F7FA.toInt()
+        var textSecondary = 0xFFB8BEC9.toInt()
+        var textMuted = 0xFF9AA3B2.toInt()     // hints, captions
+        var textOnBrand = 0xFFFFFFFF.toInt()
+
+        // Semantic + state fills (banners, tips).
+        val success: Int get() = brandGreenBright
+        var danger = 0xFFFF6B6B.toInt()        // danger text/icons
+        val dangerFill: Int get() = brandRed   // danger button fill
+        var warning = 0xFFFFB224.toInt()
+        var info = 0xFF6CB8FF.toInt()
+        var disabled = 0xFF4A505C.toInt()
+        var errorFill = 0xFF2A1215.toInt()
+        var errorText = 0xFFFFD7D7.toInt()
+        var successFill = 0xFF0F241B.toInt()
+        var successText = 0xFFCFF5E2.toInt()
+        var warningFill = 0xFF2A1E08.toInt()
+        var tipFill = 0xFF12241C.toInt()
+        var tipText = 0xFFD9F5E7.toInt()
+
+        /** Swap the palette. Light text: primary 15.9:1, secondary
+         *  9.2:1, muted 6.0:1 on white; green text #146C43 6.2:1,
+         *  red text #C8102E 5.9:1, danger #B42318 6.6:1. */
+        fun apply(dark: Boolean) {
+            isDark = dark
+            if (dark) {
+                bg = 0xFF0B0B0D.toInt(); canvasTop = 0xFF141419.toInt()
+                surface = 0xFF16181D.toInt(); surfaceElevated = 0xFF1E2128.toInt()
+                surfacePressed = 0xFF262B35.toInt()
+                glass = 0xE6121418.toInt(); glassPanel = 0xF216181D.toInt()
+                border = 0xFF2A2E37.toInt(); borderStrong = 0xFF3A404D.toInt()
+                brandRedBright = 0xFFF04A52.toInt()
+                brandGreen = 0xFF2FA97C.toInt(); brandGreenBright = 0xFF3ECF97.toInt()
+                brandGreenDark = 0xFF1E7A55.toInt()
+                textPrimary = 0xFFF5F7FA.toInt(); textSecondary = 0xFFB8BEC9.toInt()
+                textMuted = 0xFF9AA3B2.toInt()
+                danger = 0xFFFF6B6B.toInt(); warning = 0xFFFFB224.toInt()
+                info = 0xFF6CB8FF.toInt(); disabled = 0xFF4A505C.toInt()
+                errorFill = 0xFF2A1215.toInt(); errorText = 0xFFFFD7D7.toInt()
+                successFill = 0xFF0F241B.toInt(); successText = 0xFFCFF5E2.toInt()
+                warningFill = 0xFF2A1E08.toInt()
+                tipFill = 0xFF12241C.toInt(); tipText = 0xFFD9F5E7.toInt()
+            } else {
+                bg = 0xFFF4F5F7.toInt(); canvasTop = 0xFFFFFFFF.toInt()
+                surface = 0xFFFFFFFF.toInt(); surfaceElevated = 0xFFEEF0F3.toInt()
+                surfacePressed = 0xFFE2E5EA.toInt()
+                glass = 0xEBFFFFFF.toInt(); glassPanel = 0xF5FFFFFF.toInt()
+                border = 0xFFD8DCE3.toInt(); borderStrong = 0xFF7A8494.toInt()
+                brandRedBright = 0xFFC8102E.toInt()
+                brandGreen = 0xFF1E7A55.toInt(); brandGreenBright = 0xFF146C43.toInt()
+                brandGreenDark = 0xFF146C43.toInt()
+                textPrimary = 0xFF14161A.toInt(); textSecondary = 0xFF3E4654.toInt()
+                textMuted = 0xFF5A6373.toInt()
+                danger = 0xFFB42318.toInt(); warning = 0xFF8A5A00.toInt()
+                info = 0xFF175CD3.toInt(); disabled = 0xFF98A2B3.toInt()
+                errorFill = 0xFFFDECEA.toInt(); errorText = 0xFF7A1F1A.toInt()
+                successFill = 0xFFE6F4EA.toInt(); successText = 0xFF0F5132.toInt()
+                warningFill = 0xFFFFF4E0.toInt()
+                tipFill = 0xFFE6F4EA.toInt(); tipText = 0xFF0F3D2E.toInt()
+            }
+            bgDeep = 0xFF060607.toInt() // letterbox never lightens
+            brandRed = 0xFFE31B23.toInt(); brandRedDark = 0xFFB30F18.toInt()
+            textOnBrand = 0xFFFFFFFF.toInt(); scrim = 0x99000000.toInt()
+        }
     }
 
     /** 4dp spacing scale. */

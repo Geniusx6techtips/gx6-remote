@@ -1,4 +1,4 @@
-# GX6 Remote — Windows user-space installer (PowerShell)
+# Reach GX6 — Windows user-space installer (PowerShell)
 # Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 # Free, unlimited, open-source remote desktop. No account, no session cap.
 #
@@ -46,7 +46,7 @@ GX6_REMOTE_ZIP_URL to a gx6-remote release .zip and re-run.
             ("gx6-remote-" + [System.Guid]::NewGuid().ToString("N"))
         New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
         $ZipPath = Join-Path $TmpDir "gx6-remote.zip"
-        Say "Downloading GX6 Remote..."
+        Say "Downloading Reach GX6..."
         Invoke-WebRequest -Uri $env:GX6_REMOTE_ZIP_URL -OutFile $ZipPath
         Expand-Archive -Path $ZipPath -DestinationPath (Join-Path $TmpDir "src")
         $Extracted = Join-Path $TmpDir "src"
@@ -64,11 +64,11 @@ GX6_REMOTE_ZIP_URL to a gx6-remote release .zip and re-run.
     $Python = Get-Command python -ErrorAction SilentlyContinue
     if (-not $Python) { $Python = Get-Command py -ErrorAction SilentlyContinue }
     if (-not $Python) {
-        Die "Python 3 is required (GX6 Remote's relay/host is Python). Install it from python.org (tick 'Add to PATH') and re-run."
+        Die "Python 3 is required (Reach GX6's relay/host is Python). Install it from python.org (tick 'Add to PATH') and re-run."
     }
 
     # --- install ------------------------------------------------------------
-    Say "Installing GX6 Remote to $InstallDir"
+    Say "Installing Reach GX6 to $InstallDir"
     New-Item -ItemType Directory -Force -Path $InstallDir, $BinDir | Out-Null
 
     # Refresh our own payload; leave anything else the user put there alone.
@@ -91,7 +91,7 @@ GX6_REMOTE_ZIP_URL to a gx6-remote release .zip and re-run.
     # Python package. Rewritten every run, so re-installs stay consistent.
     $LauncherBody = @"
 @echo off
-rem GX6 Remote launcher - installed by install.ps1
+rem Reach GX6 launcher - installed by install.ps1
 rem Copyright (c) 2026 GeniusX6 (Adhip Pandey) - MIT licence
 set "GX6_DIR=$InstallDir"
 if exist "%GX6_DIR%\gx6remote.exe" (

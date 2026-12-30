@@ -1,4 +1,4 @@
-# GX6 Remote — Windows host
+# Reach GX6 — Windows host
 
 Free, unlimited, open-source remote desktop.
 Copyright (c) 2026 GeniusX6 (Adhip Pandey). MIT licence.

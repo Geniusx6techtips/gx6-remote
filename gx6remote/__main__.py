@@ -1,4 +1,4 @@
-"""GX6 Remote entry point: python3 -m gx6remote
+"""Reach GX6 entry point: python3 -m gx6remote
 
 Created by GeniusX6 (Adhip Pandey). MIT licence.
 """

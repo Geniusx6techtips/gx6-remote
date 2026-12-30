@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reach GX6 dark theme — consistent brand surfaces everywhere.
+     Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence. -->
+<resources>
+    <style name="Theme.GX6" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/gx_bg</item>
+        <item name="android:statusBarColor">@color/gx_bg</item>
+        <item name="android:navigationBarColor">@color/gx_bg_deep</item>
+        <item name="android:colorAccent">@color/gx_brand_red</item>
+        <item name="android:colorPrimary">@color/gx_brand_red</item>
+        <item name="android:colorBackground">@color/gx_bg</item>
+        <item name="android:textColorPrimary">@color/gx_text_primary</item>
+        <item name="android:textColorSecondary">@color/gx_text_secondary</item>
+        <item name="android:textColorHint">@color/gx_text_muted</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:alertDialogTheme">@style/Theme.GX6.Dialog</item>
+    </style>
+    <style name="Theme.GX6.Splash" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:statusBarColor">@color/gx_bg</item>
+        <item name="android:navigationBarColor">@color/gx_bg_deep</item>
+        <item name="android:colorAccent">@color/gx_brand_red</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:alertDialogTheme">@style/Theme.GX6.Dialog</item>
+    </style>
+    <style name="Theme.GX6.Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@color/gx_surface</item>
+        <item name="android:colorAccent">@color/gx_brand_green_bright</item>
+        <item name="android:textColorPrimary">@color/gx_text_primary</item>
+        <item name="android:textColorSecondary">@color/gx_text_secondary</item>
+    </style>
+</resources>

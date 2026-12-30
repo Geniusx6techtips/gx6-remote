@@ -1,4 +1,4 @@
-# GX6 Remote — .gitignore
+# Reach GX6 — .gitignore
 # Created by GeniusX6 (Adhip Pandey)
 
 # --- Secrets: never commit keys, tokens, or local config with credentials ---
@@ -16,7 +16,7 @@ id_ed25519*
 credentials*
 secrets*
 
-# --- GX6 Remote local state ---
+# --- Reach GX6 local state ---
 # Device identity keys, pairing data, audit logs, and local config must
 # never be committed: they identify/control real machines.
 .gx6-remote/

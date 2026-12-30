@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GX6 Remote — Android controller. Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT -->
+<!-- Reach GX6 — Android controller. Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- In-app updater (v1.6): lets Android show its install prompt for a
-         downloaded GX6 Remote update. The user still taps Install once —
+         downloaded Reach GX6 update. The user still taps Install once —
          sideloaded apps cannot install silently — and can revoke this
          in Android Settings at any time. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
-        android:label="GX6 Remote"
+        android:label="Reach GX6"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"
@@ -22,7 +22,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

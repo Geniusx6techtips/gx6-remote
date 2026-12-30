@@ -1,8 +1,8 @@
-# GX6 Remote — Security
+# Reach GX6 — Security
 
 Created by GeniusX6 (Adhip Pandey).
 
-GX6 Remote gives one computer control of another. That is one of the
+Reach GX6 gives one computer control of another. That is one of the
 most sensitive things software can do, and this document treats it that
 way: what the design protects, what it does not, and where v1 is
 honestly limited. If anything here conflicts with the code, the code is
@@ -95,7 +95,7 @@ account or a central directory.
 ## Anti-scam design
 
 Remote-access tools are routinely abused by tech-support scammers, and
-regulators and security agencies explicitly warn about it. GX6 Remote
+regulators and security agencies explicitly warn about it. Reach GX6
 is designed to be a bad scam tool:
 
 - **No unauthenticated "give me your ID and password" flow.** Connecting
@@ -119,9 +119,9 @@ is designed to be a bad scam tool:
   + file transfer + privacy blank screen in one session gets extra
   warnings or refusal, because that combination is a scam/exfiltration
   signature.
-- **No stealth mode.** GX6 Remote will not add hidden operation,
+- **No stealth mode.** Reach GX6 will not add hidden operation,
   silent install for surveillance, or banner suppression. Forks that
-  add those may not use the GX6 Remote name (see the licence/name note
+  add those may not use the Reach GX6 name (see the licence/name note
   in [README.md](README.md)).
 
 ## Privacy
@@ -133,7 +133,7 @@ is designed to be a bad scam tool:
   The banner and kill switch remain available to the host user.
 - **Input lock (roadmap):** optionally ignore local mouse/keyboard
   during a session to prevent fights over the pointer.
-- **No telemetry.** GX6 Remote does not phone home: no usage analytics,
+- **No telemetry.** Reach GX6 does not phone home: no usage analytics,
   no crash reports by default, no account. If a future version offers
   opt-in diagnostics, it will be off by default and documented here.
 - **Metadata honesty:** a relay operator or network observer can see
@@ -181,7 +181,7 @@ Read these as part of the security posture, not fine print:
   metadata observer.
 - **No Wayland portal capture yet.** v1 Linux host targets X11.
   Wayland support requires PipeWire + xdg-desktop-portal consent flows
-  and is roadmap. Do not run an X11 session *solely* to use GX6 Remote
+  and is roadmap. Do not run an X11 session *solely* to use Reach GX6
   if your threat model preferred Wayland's isolation.
 - **Windows and Android are skeletons.** Do not rely on them; they are
   not security-reviewed, functional hosts/controllers yet.

@@ -1,4 +1,4 @@
-// GX6 Remote — device detection + auto layout/quality profile (Android)
+// Reach GX6 — device detection + auto layout/quality profile (Android)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 // Pure Kotlin (no Android imports) so the logic is JVM unit-testable.
 package com.geniusx6.gx6remote.device

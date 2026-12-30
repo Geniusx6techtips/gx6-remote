@@ -1,4 +1,4 @@
-// GX6 Remote — serves the downloaded update APK to Android's installer
+// Reach GX6 — serves the downloaded update APK to Android's installer
 // (v1.6). A tiny framework ContentProvider instead of AndroidX
 // FileProvider, keeping the app free of third-party libraries. Not exported;
 // access is granted per-intent to the installer only, and only files

@@ -1,9 +1,9 @@
-# GX6 Remote — packaging & installers
+# Reach GX6 — packaging & installers
 
 Free, unlimited, open-source remote desktop.
 Copyright (c) 2026 GeniusX6 (Adhip Pandey). MIT licence.
 
-Three ways to install, all user-space first — GX6 Remote should never
+Three ways to install, all user-space first — Reach GX6 should never
 need admin rights just to try it.
 
 ## 1. Linux, no sudo (`../install.sh`)

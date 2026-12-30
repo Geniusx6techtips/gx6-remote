@@ -1,4 +1,4 @@
-// GX6 Remote — E2E crypto core (Android)
+// Reach GX6 — E2E crypto core (Android)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 // X25519 (RFC 7748) + HKDF-SHA256 (RFC 5869) + ChaCha20-Poly1305
 // (RFC 8439), byte-identical to gx6remote/crypto.py and the web

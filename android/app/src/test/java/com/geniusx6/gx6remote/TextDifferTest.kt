@@ -1,4 +1,4 @@
-// GX6 Remote — live native-keyboard differ tests (plain JVM, no Android)
+// Reach GX6 — live native-keyboard differ tests (plain JVM, no Android)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 // Run: kotlinc TextDiffer.kt TextDifferTest.kt -include-runtime -d /tmp/t.jar && java -jar /tmp/t.jar
 package com.geniusx6.gx6remote

@@ -23,10 +23,10 @@ DEFAULT_HOME = os.path.expanduser("~/GX6-Remote")
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="gx6-remote",
-        description="GX6 Remote: free, unlimited remote desktop. "
+        description="Reach GX6: free, unlimited remote desktop. "
                     "No accounts, no time limits. By GeniusX6 (Adhip Pandey).")
     parser.add_argument("--version", action="version",
-                        version=f"GX6 Remote {__version__} "
+                        version=f"Reach GX6 {__version__} "
                                 "(GeniusX6 (Adhip Pandey))")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -65,7 +65,7 @@ def main(argv=None) -> int:
     p.add_argument("--audit", default=None, help="verify this audit JSONL chain")
 
     sub.add_parser("check-update",
-                   help="check GitHub Releases for a newer GX6 Remote "
+                   help="check GitHub Releases for a newer Reach GX6 "
                         "(notify + link only; never installs silently)")
 
     args = parser.parse_args(argv)
@@ -103,7 +103,7 @@ def main(argv=None) -> int:
         maybe_notify_in_background(DEFAULT_HOME)
         relay = Relay(args.host, args.port, audit_path=args.audit,
                       cooling_off=args.cooling_off).start()
-        print(f"GX6 Remote relay on http://{args.host}:{relay.port}/")
+        print(f"Reach GX6 relay on http://{args.host}:{relay.port}/")
         print("Web controller is served at / -- open it on any phone or PC.")
         print("Free forever. No accounts, no limits. Ctrl-C to stop.")
         try:

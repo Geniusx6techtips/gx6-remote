@@ -1,11 +1,15 @@
-// GX6 Remote — Android controller (polished native app, v1.6: in-app updater)
+// Reach GX6 — Android controller (polished native app, v1.7: light+dark GX polish)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 // Completely free and unlimited. No account, no tiers, no session cap.
 //
 // All visuals come from ui/DesignTokens.kt (object Gx) + ui/GxUi.kt
-// builders: brand red/green/black, glass HUD bars, 48dp touch targets,
-// AA contrast, content descriptions, subtle fade/slide/press motion.
-// Protocol, live-keyboard and device-detect logic are unchanged.
+// builders: brand red/green, light + dark themes (Settings →
+// Appearance, follows system by default), glass HUD bars, 48dp touch
+// targets, AA contrast in both themes, content descriptions, subtle
+// fade/slide/press motion that honours the system animator scale.
+// One-time tips (Got it / Show next time) live on the connect and
+// session screens. Protocol, crypto, live-keyboard, device-detect and
+// updater logic are unchanged from v1.6.
 package com.geniusx6.gx6remote
 
 import android.app.Activity
@@ -25,6 +29,8 @@ import android.os.Build
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -46,9 +52,12 @@ import com.geniusx6.gx6remote.ui.Gx
 import com.geniusx6.gx6remote.ui.RemoteView
 import com.geniusx6.gx6remote.ui.TouchMode
 import com.geniusx6.gx6remote.ui.LiveKeyboardView
+import com.geniusx6.gx6remote.ui.ThemeMode
+import com.geniusx6.gx6remote.ui.UiLogic
 import com.geniusx6.gx6remote.ui.asHeading
 import com.geniusx6.gx6remote.ui.canvasGradient
 import com.geniusx6.gx6remote.ui.dp
+import com.geniusx6.gx6remote.ui.fadeOutGone
 import com.geniusx6.gx6remote.ui.fadeSlideIn
 import com.geniusx6.gx6remote.ui.glassBar
 import com.geniusx6.gx6remote.ui.icon
@@ -90,6 +99,9 @@ class MainActivity : Activity(), GxSession.Listener {
     private var bannerText: TextView? = null
     private var bannerIcon: ImageView? = null
     private var bannerSpinner: ProgressBar? = null
+    private var bannerDismiss: ImageButton? = null
+    // Tips the user put off with "Show next time" during this launch.
+    private val tipsHiddenThisLaunch = mutableSetOf<String>()
     private var pendingBanner: Pair<String, BannerKind>? = null
     private var connecting = false
 
@@ -295,6 +307,7 @@ class MainActivity : Activity(), GxSession.Listener {
             }, hinge, SensorManager.SENSOR_DELAY_NORMAL)
         } catch (_: Exception) {}
         detectDevice()
+        applyTheme()
         showConnect()
         intent?.data?.let { uri ->
             uri.getQueryParameter("device")?.let { deviceField.setText(it) }
@@ -324,6 +337,140 @@ class MainActivity : Activity(), GxSession.Listener {
         } else if (pendingUpdatePrompt != null) {
             maybeShowPendingUpdate()
         }
+    }
+
+    // ------------------------------------------------- theme, tips, settings
+    /** Resolve Appearance (system/light/dark) into the GX palette and
+     *  the system bars. Called before any screen is built, and again
+     *  when the system night mode flips (manifest configChanges). */
+    private fun applyTheme() {
+        val mode = UiLogic.themeMode(
+            getSharedPreferences("gx6", MODE_PRIVATE).getString("theme_mode", null))
+        val systemNight = (resources.configuration.uiMode and
+            Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val dark = UiLogic.isDark(mode, systemNight)
+        Gx.Color.apply(dark)
+        window.statusBarColor = Gx.Color.bg
+        window.navigationBarColor = if (inSession) Gx.Color.bgDeep else Gx.Color.bg
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = if (dark) 0 else
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+    }
+
+    /** True when the phone has any usable network (offline state). */
+    private fun isOnline(): Boolean = try {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE)
+            as ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        caps != null && (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
+    } catch (_: Exception) { true } // never block on a broken check
+
+    /**
+     * One-time dismissible tip card: "Got it" hides it forever,
+     * "Show next time" hides it for this launch only. Returns null
+     * when the tip should not show. 48dp buttons, spoken label.
+     */
+    private fun tipCard(tipId: String, title: String, bodyText: String): View? {
+        val prefs = getSharedPreferences("gx6", MODE_PRIVATE)
+        if (!UiLogic.tipVisible(
+                prefs.getBoolean(UiLogic.tipPrefKey(tipId), false),
+                tipId in tipsHiddenThisLaunch)) return null
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = surface(Gx.Color.tipFill, Gx.Radius.xl, Gx.Color.brandGreen)
+            setPadding(dp(Gx.Space.lg), dp(Gx.Space.lg), dp(Gx.Space.lg), dp(Gx.Space.md))
+            layoutParams = lp(top = Gx.Space.lg)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(ImageView(this).apply {
+            setImageDrawable(icon(R.drawable.ic_info, Gx.Color.brandGreenBright))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)) })
+        head.addView(label(title, Gx.Type.body, Gx.Color.tipText, bold = true).apply {
+            asHeading()
+            layoutParams = LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { leftMargin = dp(Gx.Space.sm) } })
+        card.addView(head)
+        card.addView(label(bodyText, Gx.Type.bodySmall, Gx.Color.tipText).apply {
+            setLineSpacing(0f, 1.35f); layoutParams = lp(top = Gx.Space.sm) })
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END
+            layoutParams = lp(top = Gx.Space.sm) }
+        row.addView(gxButton("Show next time", BtnStyle.GHOST) {
+            tipsHiddenThisLaunch.add(tipId); card.fadeOutGone()
+        })
+        row.addView(gxButton("Got it", BtnStyle.ACTIVE,
+            desc = "Got it, do not show this tip again") {
+            prefs.edit().putBoolean(UiLogic.tipPrefKey(tipId), true).apply()
+            card.fadeOutGone()
+        }.apply { layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(Gx.Size.touchTarget))
+            .apply { leftMargin = dp(Gx.Space.sm) } })
+        card.addView(row)
+        return card
+    }
+
+    /** Settings: Appearance, tips reset, updates, about, licences. */
+    private fun showSettings() {
+        val prefs = getSharedPreferences("gx6", MODE_PRIVATE)
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(label("Appearance", Gx.Type.headline,
+            Gx.Color.textPrimary, bold = true).apply { asHeading() })
+        body.addView(label(
+            "System follows your phone's light/dark setting. The remote " +
+            "picture itself always stays on a dark background.",
+            Gx.Type.bodySmall, Gx.Color.textSecondary).apply {
+            setLineSpacing(0f, 1.35f); layoutParams = lp(top = Gx.Space.xs) })
+        val current = UiLogic.themeMode(prefs.getString("theme_mode", null))
+        val seg = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; layoutParams = lp(top = Gx.Space.md) }
+        listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Light",
+               ThemeMode.DARK to "Dark").forEachIndexed { i, (mode, text) ->
+            seg.addView(gxButton(text,
+                if (mode == current) BtnStyle.ACTIVE else BtnStyle.SECONDARY,
+                desc = "Appearance: $text" +
+                    if (mode == current) " (selected)" else "") {
+                prefs.edit().putString("theme_mode",
+                    UiLogic.themeModeKey(mode)).apply()
+                applyTheme()
+                if (!inSession) showConnect()
+                toast("Appearance: $text")
+            }.apply { layoutParams = LinearLayout.LayoutParams(0,
+                dp(Gx.Size.touchTarget), 1f)
+                .apply { if (i > 0) leftMargin = dp(Gx.Space.sm) } })
+        }
+        body.addView(seg)
+        body.addView(label("Tips & help", Gx.Type.headline,
+            Gx.Color.textPrimary, bold = true).apply {
+            asHeading(); layoutParams = lp(top = Gx.Space.xl) })
+        body.addView(helpRow(R.drawable.ic_info, "Show tips again",
+            "Bring back the one-time tips on the connect and session screens") {
+            prefs.edit()
+                .remove(UiLogic.tipPrefKey("connect"))
+                .remove(UiLogic.tipPrefKey("session")).apply()
+            tipsHiddenThisLaunch.clear()
+            if (!inSession) showConnect()
+            toast("Tips will show again")
+        })
+        body.addView(helpRow(R.drawable.ic_bolt, "Check for updates",
+            "You have Reach GX6 v${currentVersion()} — check GitHub Releases") {
+            manualUpdateCheck() })
+        body.addView(helpRow(R.drawable.ic_clock, "What's new",
+            "Changelog for this and recent versions") { showWhatsNew() })
+        body.addView(helpRow(R.drawable.ic_info, "About Reach GX6",
+            "Version, credit and the free-forever promise") { showAbout() })
+        body.addView(helpRow(R.drawable.ic_shield, "Open-source licences",
+            "Kotlin standard library (Apache-2.0) and independence notice") {
+            showLicences() })
+        gxDialog("Settings", R.drawable.ic_sliders, dialogScroll(body),
+            positive = "Close")
     }
 
     // ---------------------------------------------------------- connect UI
@@ -368,7 +515,7 @@ class MainActivity : Activity(), GxSession.Listener {
         }
         ring.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_launcher_512)
-            contentDescription = "GX6 Remote logo"
+            contentDescription = "Reach GX6 logo"
             scaleType = ImageView.ScaleType.FIT_CENTER
         }, FrameLayout.LayoutParams(dp(Gx.Size.logoHero + 12),
             dp(Gx.Size.logoHero + 12), Gravity.CENTER))
@@ -389,13 +536,13 @@ class MainActivity : Activity(), GxSession.Listener {
             gravity = Gravity.CENTER
             layoutParams = lp(top = Gx.Space.lg)
             asHeading()
-            text = SpannableString("GX6 Remote").apply {
-                setSpan(ForegroundColorSpan(Gx.Color.brandRedBright), 0, 1,
+            text = SpannableString("Reach GX6").apply {
+                setSpan(ForegroundColorSpan(Gx.Color.brandRedBright), 6, 7,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(ForegroundColorSpan(Gx.Color.brandGreenBright), 1, 2,
+                setSpan(ForegroundColorSpan(Gx.Color.brandGreenBright), 7, 8,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            contentDescription = "GX6 Remote"
+            contentDescription = "Reach GX6"
         }
         heroCol.addView(title)
         heroCol.addView(chip("COMPLETELY FREE · UNLIMITED · OPEN SOURCE",
@@ -419,6 +566,12 @@ class MainActivity : Activity(), GxSession.Listener {
             .apply { background = pill(Gx.Color.surface) },
             FrameLayout.LayoutParams(dp(Gx.Size.touchTarget),
                 dp(Gx.Size.touchTarget), Gravity.TOP or Gravity.END))
+        hero.addView(iconButton(R.drawable.ic_sliders, "Settings",
+            Gx.Color.textSecondary, Color.TRANSPARENT) { showSettings() }
+            .apply { background = pill(Gx.Color.surface) },
+            FrameLayout.LayoutParams(dp(Gx.Size.touchTarget),
+                dp(Gx.Size.touchTarget), Gravity.TOP or Gravity.END)
+                .apply { rightMargin = dp(Gx.Size.touchTarget + Gx.Space.sm) })
         root.addView(hero); sections.add(hero)
 
         // --- Trust row ---
@@ -502,8 +655,12 @@ class MainActivity : Activity(), GxSession.Listener {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 .apply { leftMargin = dp(Gx.Space.md) }
         }
+        bannerDismiss = iconButton(R.drawable.ic_close, "Dismiss message",
+            Gx.Color.textSecondary, Color.TRANSPARENT) { hideBanner() }
+            .apply { background = surface(Color.TRANSPARENT, Gx.Radius.md,
+                Color.TRANSPARENT, 0) }
         bannerBox!!.addView(bannerSpinner); bannerBox!!.addView(bannerIcon)
-        bannerBox!!.addView(bannerText)
+        bannerBox!!.addView(bannerText); bannerBox!!.addView(bannerDismiss)
         connectCard.addView(bannerBox)
 
         connectBtn = gxButton("Connect", BtnStyle.PRIMARY, R.drawable.ic_bolt,
@@ -519,6 +676,11 @@ class MainActivity : Activity(), GxSession.Listener {
             layoutParams = lp(top = Gx.Space.sm)
         })
         root.addView(connectCard); sections.add(connectCard)
+        tipCard("connect", "Tip: one-tap reconnect",
+            "After your first connection, your PC is saved under Recent " +
+            "devices below — next time just tap Use and enter the fresh " +
+            "6-digit code from the PC. Appearance (light/dark) is in " +
+            "Settings, top right.")?.let { root.addView(it); sections.add(it) }
 
         // --- This phone (device auto-detect) ---
         val deviceCard = LinearLayout(this).apply {
@@ -578,7 +740,7 @@ class MainActivity : Activity(), GxSession.Listener {
         footer.addView(label("Created by GeniusX6 (Adhip Pandey)",
             Gx.Type.caption, Gx.Color.textSecondary, bold = true)
             .apply { gravity = Gravity.CENTER })
-        footer.addView(label("GX6 Remote v${currentVersion()} · youtube.com/@geniusx6 · MIT licence",
+        footer.addView(label("Reach GX6 v${currentVersion()} · youtube.com/@geniusx6 · MIT licence",
             Gx.Type.caption, Gx.Color.textMuted).apply {
             gravity = Gravity.CENTER; layoutParams = lp(top = Gx.Space.xs) })
         root.addView(footer); sections.add(footer)
@@ -588,6 +750,10 @@ class MainActivity : Activity(), GxSession.Listener {
             v.fadeSlideIn(i * Gx.Motion.stagger) }
         pendingBanner?.let { (msg, kind) -> showBanner(msg, kind) }
         pendingBanner = null
+        if (!connecting && bannerBox?.visibility != View.VISIBLE && !isOnline())
+            showBanner("You're offline. Connect to Wi-Fi or mobile data, " +
+                "then tap Connect — your saved PCs stay right here.",
+                BannerKind.ERROR)
         // An update found during a session prompts only now, back on
         // the connect screen — never over the remote desktop.
         maybeShowPendingUpdate()
@@ -602,10 +768,10 @@ class MainActivity : Activity(), GxSession.Listener {
                 Gx.Color.textPrimary, 0)
             BannerKind.INFO -> listOf(Gx.Color.surfaceElevated, Gx.Color.border,
                 Gx.Color.textPrimary, R.drawable.ic_info)
-            BannerKind.ERROR -> listOf(0xFF2A1215.toInt(), Gx.Color.brandRed,
-                0xFFFFD7D7.toInt(), R.drawable.ic_alert)
-            BannerKind.SUCCESS -> listOf(0xFF0F241B.toInt(), Gx.Color.brandGreen,
-                0xFFCFF5E2.toInt(), R.drawable.ic_check)
+            BannerKind.ERROR -> listOf(Gx.Color.errorFill, Gx.Color.brandRed,
+                Gx.Color.errorText, R.drawable.ic_alert)
+            BannerKind.SUCCESS -> listOf(Gx.Color.successFill, Gx.Color.brandGreen,
+                Gx.Color.successText, R.drawable.ic_check)
         }
         box.background = surface(fill as Int, Gx.Radius.md, stroke as Int)
         bannerText?.apply { text = msg; setTextColor(fg as Int) }
@@ -618,6 +784,8 @@ class MainActivity : Activity(), GxSession.Listener {
                     if (kind == BannerKind.ERROR) Gx.Color.danger
                     else Gx.Color.brandGreenBright))
         }
+        bannerDismiss?.visibility =
+            if (kind == BannerKind.LOADING) View.GONE else View.VISIBLE
         if (box.visibility != View.VISIBLE) { box.visibility = View.VISIBLE
             box.fadeSlideIn() }
     }
@@ -625,6 +793,8 @@ class MainActivity : Activity(), GxSession.Listener {
     private fun hideBanner() { bannerBox?.visibility = View.GONE }
 
     private fun setConnectingUi(on: Boolean) {
+        listOf(relayField, deviceField, codeField).forEach {
+            it.isEnabled = !on; it.alpha = if (on) 0.65f else 1f }
         connectBtn?.apply {
             isEnabled = !on
             alpha = if (on) 0.65f else 1f
@@ -751,6 +921,11 @@ class MainActivity : Activity(), GxSession.Listener {
     }
 
     private fun connect() {
+        if (!isOnline()) {
+            showBanner("You're offline. Connect to Wi-Fi or mobile data, " +
+                "then tap Connect again.", BannerKind.ERROR)
+            return
+        }
         val relay = relayField.text.toString().trim()
         val device = deviceField.text.toString().trim().uppercase()
         val code = codeField.text.toString().trim()
@@ -926,6 +1101,19 @@ class MainActivity : Activity(), GxSession.Listener {
         }
         root.addView(liveKeyboard)
 
+        tipCard("session", "Tip: touch modes",
+            "Direct taps where you touch. Trackpad moves the cursor like " +
+            "a laptop pad, Scroll swipes the page — switch any time with " +
+            "the first button below. The red keyboard button types live " +
+            "from your phone keyboard.")?.let { tip ->
+            tip.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                leftMargin = dp(Gx.Space.md); rightMargin = dp(Gx.Space.md)
+                topMargin = dp(Gx.Space.sm); bottomMargin = dp(Gx.Space.sm) }
+            root.addView(tip)
+        }
+
         // --- Slide-up panel (keys / mouse / clipboard / quality) ---
         panelBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1028,7 +1216,7 @@ class MainActivity : Activity(), GxSession.Listener {
         val iconOnly = profile?.bottomBarIconOnly == true
         privacyBtn?.apply {
             text = if (iconOnly) "" else "Privacy"
-            background = if (privacyOn) surface(0xFF2A1E08.toInt(), Gx.Radius.md,
+            background = if (privacyOn) surface(Gx.Color.warningFill, Gx.Radius.md,
                 Gx.Color.warning)
                 else surface(Color.TRANSPARENT, Gx.Radius.md, Color.TRANSPARENT, 0)
             val fg = if (privacyOn) Gx.Color.warning else Gx.Color.textSecondary
@@ -1456,11 +1644,12 @@ class MainActivity : Activity(), GxSession.Listener {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
             setTextColor(positiveColor); isAllCaps = false
             typeface = Typeface.DEFAULT_BOLD; textSize = Gx.Type.button
-            minHeight = dp(Gx.Size.touchTarget)
+            minHeight = dp(Gx.Size.touchTarget); minWidth = dp(Gx.Size.touchTarget)
         }
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
             setTextColor(Gx.Color.textSecondary); isAllCaps = false
             textSize = Gx.Type.button; minHeight = dp(Gx.Size.touchTarget)
+            minWidth = dp(Gx.Size.touchTarget)
         }
     }
 
@@ -1482,6 +1671,7 @@ class MainActivity : Activity(), GxSession.Listener {
                 dp(Gx.Space.lg), dp(Gx.Space.md))
             layoutParams = lp(top = Gx.Space.sm)
             isClickable = true; isFocusable = true
+            minimumHeight = dp(56)
             contentDescription = "$title. $sub"
             pressFeedback()
             setOnClickListener { onClick() }
@@ -1502,17 +1692,19 @@ class MainActivity : Activity(), GxSession.Listener {
 
     private fun showHelpMenu() {
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(helpRow(R.drawable.ic_sliders, "Settings",
+            "Appearance (light/dark), tips, updates, about") { showSettings() })
         body.addView(helpRow(R.drawable.ic_globe, "Connect from outside home",
             "Cloudflare Tunnel (free), Tailscale, your own relay") {
             showOutsideHelp() })
         body.addView(helpRow(R.drawable.ic_key, "How pairing works",
             "Device ID, 6-digit code and host approval") { showPairingHelp() })
         body.addView(helpRow(R.drawable.ic_bolt, "Check for updates",
-            "You have GX6 Remote v${currentVersion()} — check GitHub Releases") {
+            "You have Reach GX6 v${currentVersion()} — check GitHub Releases") {
             manualUpdateCheck() })
         body.addView(helpRow(R.drawable.ic_clock, "What's new",
             "Changelog for this and recent versions") { showWhatsNew() })
-        body.addView(helpRow(R.drawable.ic_info, "About GX6 Remote",
+        body.addView(helpRow(R.drawable.ic_info, "About Reach GX6",
             "Version, credit and the free-forever promise") { showAbout() })
         body.addView(helpRow(R.drawable.ic_shield, "Open-source licences",
             "Kotlin standard library (Apache-2.0) and independence notice") {
@@ -1569,9 +1761,9 @@ class MainActivity : Activity(), GxSession.Listener {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         body.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_launcher_512)
-            contentDescription = "GX6 Remote logo"
+            contentDescription = "Reach GX6 logo"
             layoutParams = LinearLayout.LayoutParams(dp(84), dp(84)) })
-        body.addView(label("GX6 Remote v${currentVersion()}", Gx.Type.title,
+        body.addView(label("Reach GX6 v${currentVersion()}", Gx.Type.title,
             Gx.Color.textPrimary, bold = true).apply {
             gravity = Gravity.CENTER; layoutParams = lp(top = Gx.Space.md) })
         body.addView(label("Created by GeniusX6 (Adhip Pandey)",
@@ -1582,7 +1774,7 @@ class MainActivity : Activity(), GxSession.Listener {
             "No tiers, no device limits, no session limits, no account, " +
             "no commercial-use detection. Open source under the MIT licence — " +
             "read it, fork it, ship it.\n\n" +
-            "GX6 Remote by GeniusX6 (Adhip Pandey) is an independent, " +
+            "Reach GX6 by GeniusX6 (Adhip Pandey) is an independent, " +
             "unofficial app. It is not affiliated with, endorsed by, or " +
             "sponsored by Apple, Google, Samsung, Microsoft, or the Home " +
             "Assistant project. All product and company names are " +
@@ -1600,6 +1792,9 @@ class MainActivity : Activity(), GxSession.Listener {
         body.addView(gxButton("Open-source licences", BtnStyle.SECONDARY,
             R.drawable.ic_shield) { showLicences() }
             .apply { layoutParams = lp(top = Gx.Space.sm) })
+        body.addView(gxButton("Settings", BtnStyle.SECONDARY,
+            R.drawable.ic_sliders) { showSettings() }
+            .apply { layoutParams = lp(top = Gx.Space.sm) })
         gxDialog("About", R.drawable.ic_info, dialogScroll(body), positive = "Close")
     }
 
@@ -1607,13 +1802,13 @@ class MainActivity : Activity(), GxSession.Listener {
     private fun showLicences() {
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         body.addView(label(
-            "GX6 Remote by GeniusX6 (Adhip Pandey) is an independent, " +
+            "Reach GX6 by GeniusX6 (Adhip Pandey) is an independent, " +
             "unofficial app. It is not affiliated with, endorsed by, or " +
             "sponsored by Apple, Google, Samsung, Microsoft, or the Home " +
             "Assistant project. All product and company names are " +
             "trademarks of their respective owners and are used only to " +
             "describe compatibility.\n\n" +
-            "GX6 Remote's own code and artwork: MIT licence, " +
+            "Reach GX6's own code and artwork: MIT licence, " +
             "Copyright (c) 2026 GeniusX6 (Adhip Pandey).\n\n" +
             "Bundled in this app: Kotlin standard library, " +
             "Copyright 2010-2024 JetBrains s.r.o. and Kotlin " +
@@ -1625,7 +1820,7 @@ class MainActivity : Activity(), GxSession.Listener {
             "warranties of any kind.\n\n" +
             "No other third-party libraries are bundled; the rest is " +
             "the Android framework provided by your device. Full list: " +
-            "THIRD-PARTY-LICENSES.md in the GX6 Remote repository.",
+            "THIRD-PARTY-LICENSES.md in the Reach GX6 repository.",
             Gx.Type.bodySmall, Gx.Color.textSecondary).apply {
             setLineSpacing(0f, 1.4f) })
         gxDialog("Open-source licences", R.drawable.ic_shield,
@@ -1704,11 +1899,11 @@ class MainActivity : Activity(), GxSession.Listener {
                         when {
                             !UpdateLogic.isNewer(release.version, currentVersion()) ->
                                 infoDialog("You're up to date",
-                                    "GX6 Remote v${currentVersion()} is the " +
+                                    "Reach GX6 v${currentVersion()} is the " +
                                     "latest version.")
                             release.apk == null -> infoDialog(
                                 "Update found, APK not attached yet",
-                                "GX6 Remote ${release.version} is out, but no " +
+                                "Reach GX6 ${release.version} is out, but no " +
                                 "Android APK (gx6-remote-v${release.version}" +
                                 "-release.apk) was attached to the release yet. " +
                                 "Try again later, or open GitHub Releases.",
@@ -1762,7 +1957,7 @@ class MainActivity : Activity(), GxSession.Listener {
         val notes = UpdateLogic.notesSummary(release.notes)
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         body.addView(label(
-            "You have GX6 Remote v${currentVersion()}. " +
+            "You have Reach GX6 v${currentVersion()}. " +
             "Version ${release.version} is available.",
             Gx.Type.body, Gx.Color.textPrimary, bold = true)
             .apply { setLineSpacing(0f, 1.4f) })
@@ -1776,14 +1971,14 @@ class MainActivity : Activity(), GxSession.Listener {
             Gx.Type.bodySmall, Gx.Color.textMuted).apply {
             setLineSpacing(0f, 1.4f); layoutParams = lp(top = Gx.Space.md) })
         updateDialogShowing = true
-        gxDialog("Update available — GX6 Remote ${release.version}",
+        gxDialog("Update available — Reach GX6 ${release.version}",
             R.drawable.ic_bolt, dialogScroll(body),
             positive = "Download & install", negative = "Later",
             onPositive = { downloadAndInstall(release) },
             onNegative = {
                 updatePrefs().edit()
                     .putString("dismissed_update_version", release.version).apply()
-                toast("GX6 Remote ${release.version} is available whenever " +
+                toast("Reach GX6 ${release.version} is available whenever " +
                     "you're ready — Help → Check for updates.")
             },
             onDismiss = { updateDialogShowing = false })
@@ -1809,7 +2004,7 @@ class MainActivity : Activity(), GxSession.Listener {
             addView(bar); addView(pctLabel)
         }
         val dialog = AlertDialog.Builder(this, R.style.Theme_GX6_Dialog)
-            .setTitle("Downloading GX6 Remote ${release.version}")
+            .setTitle("Downloading Reach GX6 ${release.version}")
             .setView(box)
             .setCancelable(false)
             .setNegativeButton("Cancel") { _, _ -> downloadCancelled = true }
@@ -1839,13 +2034,13 @@ class MainActivity : Activity(), GxSession.Listener {
                 if (isFinishing || isDestroyed) return@post
                 when {
                     downloadCancelled -> toast(
-                        "Download cancelled. You're still on GX6 Remote " +
+                        "Download cancelled. You're still on Reach GX6 " +
                         "v${currentVersion()} — Help → Check for updates any time.")
                     file == null -> infoDialog("Update download didn't finish",
                         "Check your internet connection and tap Check for " +
                         "updates to try again. Nothing was installed.")
                     canInstallPackages() -> {
-                        toast("Downloaded GX6 Remote ${release.version}. " +
+                        toast("Downloaded Reach GX6 ${release.version}. " +
                             "Android's installer is open — tap Install.")
                         launchInstaller(file)
                     }
@@ -1866,11 +2061,11 @@ class MainActivity : Activity(), GxSession.Listener {
         if (isFinishing || isDestroyed) return
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         body.addView(label(
-            "GX6 Remote ${release.version} is downloaded and ready. Android " +
+            "Reach GX6 ${release.version} is downloaded and ready. Android " +
             "doesn't let apps installed outside Google Play update " +
             "themselves until you allow it once:\n\n" +
             "On the next screen, turn on “Allow from this source” for " +
-            "GX6 Remote, then come back — the install continues where it " +
+            "Reach GX6, then come back — the install continues where it " +
             "left off. You can turn it off again any time in Android Settings.",
             Gx.Type.body, Gx.Color.textSecondary).apply {
             setLineSpacing(0f, 1.4f) })
@@ -1885,7 +2080,7 @@ class MainActivity : Activity(), GxSession.Listener {
                 } catch (_: Exception) {
                     awaitingInstallPermission = false
                     infoDialog("Couldn't open Android Settings",
-                        "Open Settings → Apps → GX6 Remote → Install " +
+                        "Open Settings → Apps → Reach GX6 → Install " +
                         "unknown apps, allow it, then tap Check for " +
                         "updates again.")
                 }
@@ -1902,7 +2097,7 @@ class MainActivity : Activity(), GxSession.Listener {
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                clipData = ClipData.newRawUri("GX6 Remote update", uri)
+                clipData = ClipData.newRawUri("Reach GX6 update", uri)
             }
             startActivity(intent)
         } catch (_: Exception) {
@@ -2079,6 +2274,7 @@ class MainActivity : Activity(), GxSession.Listener {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        applyTheme() // system light/dark may have flipped
         detectDevice()
         // Re-layout for new orientation/size; session + frames keep flowing.
         if (inSession && session != null) showSession()
@@ -2101,9 +2297,27 @@ class MainActivity : Activity(), GxSession.Listener {
     private companion object {
         // Keep in step with versionName in android/build-apk.sh and
         // android/app/build.gradle.kts (only used if PackageManager fails).
-        const val FALLBACK_VERSION = "1.6"
+        const val FALLBACK_VERSION = "1.7"
         const val UPDATE_CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000 // 6 hours
         const val BUNDLED_CHANGELOG =
+            "Reach GX6 1.7\n" +
+            "• Same app, new name: Reach GX6 (was GX6 Remote). Same " +
+            "icon, settings, pairing and updater — updates in place.\n" +
+            "• Light + dark themes: follows your phone by default, or " +
+            "pick System / Light / Dark in Settings (top right). Same " +
+            "GX look, AA contrast in both; the remote picture stays " +
+            "on a dark background.\n" +
+            "• Settings screen tidied up: appearance, tips, updates, " +
+            "What's new, About and licences in one place.\n" +
+            "• One-time tips with Got it / Show next time — bring them " +
+            "back any time from Settings.\n" +
+            "• Clearer loading, empty, error and offline states, " +
+            "dismissible banners, and motion that respects your " +
+            "phone's animation settings.\n" +
+            "• PC host web controller got the same GX polish: " +
+            "light/dark, bigger touch targets, clearer status.\n" +
+            "• Nothing else changed: same pairing, encryption, " +
+            "updater and free-forever promise.\n\n" +
             "GX6 Remote 1.6\n" +
             "• In-app updater: the app checks GitHub Releases in the " +
             "background (at most every 6 hours, never during a remote " +

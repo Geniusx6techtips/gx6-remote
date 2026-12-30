@@ -1,4 +1,4 @@
-"""Screen capture for the GX6 Remote host. Standard library only
+"""Screen capture for the Reach GX6 host. Standard library only
 (Pillow is used only by the synthetic demo desktop, if present).
 
 Credit: GeniusX6 (Adhip Pandey). MIT licence.
@@ -75,7 +75,7 @@ class DemoDesktop:
             shade = int(30 + 40 * ((i / h + t * 0.05) % 1.0))
             d.rectangle([0, i, w, i + 4], fill=(shade // 2, shade, shade + 40))
         d.rectangle([0, 0, w, 44], fill=(12, 16, 28))
-        d.text((16, 14), "GX6 Remote -- DEMO DESKTOP (synthetic, no real screen)",
+        d.text((16, 14), "Reach GX6 -- DEMO DESKTOP (synthetic, no real screen)",
                fill=(235, 240, 255))
         d.text((w - 170, 14), f"frame {self.frame_seq}", fill=(160, 200, 255))
         # window with typed-text box + click counter

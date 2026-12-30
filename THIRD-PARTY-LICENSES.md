@@ -1,11 +1,11 @@
-# Third-party licences — GX6 Remote
+# Third-party licences — Reach GX6
 
-Created by GeniusX6 (Adhip Pandey). GX6 Remote's own code and artwork
+Created by GeniusX6 (Adhip Pandey). Reach GX6's own code and artwork
 are MIT licensed (see [LICENSE](LICENSE)). The components below are
 not covered by that MIT licence; their copyrights and licences remain
 with their authors.
 
-GX6 Remote by GeniusX6 (Adhip Pandey) is an independent, unofficial
+Reach GX6 by GeniusX6 (Adhip Pandey) is an independent, unofficial
 app. It is not affiliated with, endorsed by, or sponsored by Apple,
 Google, Samsung, Microsoft, or the Home Assistant project. All
 product and company names are trademarks of their respective owners

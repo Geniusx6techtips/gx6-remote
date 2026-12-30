@@ -1,4 +1,4 @@
-// GX6 Remote — live native-keyboard text diffing (pure Kotlin, JVM-testable)
+// Reach GX6 — live native-keyboard text diffing (pure Kotlin, JVM-testable)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 //
 // The phone keyboard is the real keyboard: every keystroke goes to the PC

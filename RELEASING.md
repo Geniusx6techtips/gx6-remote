@@ -1,4 +1,4 @@
-# GX6 Remote — releasing a new version
+# Reach GX6 — releasing a new version
 
 Created by GeniusX6 (Adhip Pandey). Free and unlimited.
 
@@ -128,7 +128,7 @@ in the push. Credit is GeniusX6 (Adhip Pandey) only.
 ## 7. Create the GitHub release
 
 Tag must be `vX.Y.0` (both updaters parse the version from the tag),
-title `GX6 Remote vX.Y.0 — <short summary>`, target `main`, and
+title `Reach GX6 vX.Y.0 — <short summary>`, target `main`, and
 attach the assets from step 5. The release-notes body is what users
 see summarised in the update prompt — start it with a short
 plain-language summary, then detail, then install/update notes and
@@ -141,7 +141,7 @@ gh release create vX.Y.0 \
   android/app/build/outputs/apk/release/gx6-remote-vX.Y-release.apk \
   packaging/dist/gx6-remote_X.Y.0_all.deb \
   SHA256SUMS.txt \
-  --title "GX6 Remote vX.Y.0 — <short summary>" \
+  --title "Reach GX6 vX.Y.0 — <short summary>" \
   --notes-file RELEASE-NOTES-vX.Y.md
 ```
 

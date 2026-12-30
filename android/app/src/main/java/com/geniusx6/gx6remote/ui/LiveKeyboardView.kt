@@ -1,4 +1,4 @@
-// GX6 Remote — invisible native-keyboard capture (Android)
+// Reach GX6 — invisible native-keyboard capture (Android)
 // Copyright (c) 2026 GeniusX6 (Adhip Pandey) — MIT licence
 //
 // No empty box, no Send button. This 1dp invisible field exists only so
